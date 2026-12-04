@@ -6,6 +6,8 @@ public class PlayerControllerPlaya : MonoBehaviour
     public Animator animator;
     CharacterController CC;
     PlayerInput PI;
+    ClickToMove clickToMove;
+    float clickStuckTimer = 0f; // tiempo sin avanzar hacia el destino (p. ej. contra un muro)
     public float runningSpeed;
     public float moveSpeed;
     public float gravity = 9.81f;
@@ -45,6 +47,16 @@ public class PlayerControllerPlaya : MonoBehaviour
     {
         PI = gameObject.GetComponent<PlayerInput>();
         CC = gameObject.GetComponent<CharacterController>();
+        // Click-to-move y su indicador (flecha) se añaden automáticamente si no existen
+        clickToMove = gameObject.GetComponent<ClickToMove>();
+        if (clickToMove == null)
+        {
+            clickToMove = gameObject.AddComponent<ClickToMove>();
+        }
+        if (gameObject.GetComponent<CursorDestino>() == null)
+        {
+            gameObject.AddComponent<CursorDestino>();
+        }
         normalHeight = CC.height;
         GameObject car = GameObject.FindGameObjectWithTag("Enemy");
         if (car != null)
@@ -63,6 +75,13 @@ public class PlayerControllerPlaya : MonoBehaviour
 
         totalMovement = Vector3.zero;
         escarbando = PI.escarbando;
+
+        // Si el jugador mueve el joystick/pulsa teclas, cancelar el destino click
+        if (clickToMove != null && clickToMove.isMovingToTarget && PI.movement.magnitude > 0.1f)
+        {
+            clickToMove.CancelMoveTarget();
+        }
+
         ApplyGravity();
         CalculateMovementRotate();
         HandleJump();
@@ -146,19 +165,57 @@ public class PlayerControllerPlaya : MonoBehaviour
         if (isLanding) return;
 
         Vector3 movement;
+        float speed;
 
-        if (isGrounded || !keepAirMovement)
+        // --- CLICK TO MOVE ---
+        // Si hay un destino activo de click-to-move y estamos en el suelo
+        if (clickToMove != null && clickToMove.isMovingToTarget && isGrounded)
         {
-            movement = CalculateMovementFromCamera();
-            airMovementDirection = movement.normalized;
+            // Dirección hacia el destino (solo horizontal)
+            Vector3 targetFlat = new Vector3(clickToMove.moveTarget.Value.x, transform.position.y, clickToMove.moveTarget.Value.z);
+            Vector3 direction = (targetFlat - transform.position).normalized;
+
+            // Si ya llegamos, cancelar destino
+            if (clickToMove.HasArrivedAtTarget(transform.position))
+            {
+                clickToMove.CancelMoveTarget();
+                movement = Vector3.zero;
+                speed = 0;
+            }
+            else
+            {
+                // Doble clic: corre al destino (como si pulsaras correr)
+                speed = clickToMove.isDoubleClick ? runningSpeed : moveSpeed;
+                speed = PI.escarbando ? moveSpeed * 0.5f : speed;
+                movement = direction;
+
+                // Destino inalcanzable (muro, roca...): si no avanzamos, se cancela
+                Vector3 v = CC.velocity;
+                clickStuckTimer = new Vector2(v.x, v.z).magnitude < 0.2f ? clickStuckTimer + Time.deltaTime : 0f;
+                if (clickStuckTimer > 0.6f)
+                {
+                    clickStuckTimer = 0f;
+                    clickToMove.CancelMoveTarget();
+                }
+            }
         }
         else
         {
-            movement = airMovementDirection * PI.movement.magnitude;
-        }
+            // --- CONTROL NORMAL (joystick / teclas) ---
+            clickStuckTimer = 0f;
+            if (isGrounded || !keepAirMovement)
+            {
+                movement = CalculateMovementFromCamera();
+                airMovementDirection = movement.normalized;
+            }
+            else
+            {
+                movement = airMovementDirection * PI.movement.magnitude;
+            }
 
-        float speed = PI.isRunning ? runningSpeed : moveSpeed;
-        speed = PI.escarbando ? moveSpeed * 0.5f : speed;
+            speed = PI.isRunning ? runningSpeed : moveSpeed;
+            speed = PI.escarbando ? moveSpeed * 0.5f : speed;
+        }
 
         totalMovement += movement * speed * Time.deltaTime;
 
@@ -220,13 +277,31 @@ public class PlayerControllerPlaya : MonoBehaviour
         if (!isTouchingWater) return;
     }
 
+    /// <summary>
+    /// Indica si el jugador se está moviendo (por joystick/teclas O por click-to-move).
+    /// </summary>
+    private bool IsMoving()
+    {
+        return (PI.movement != Vector2.zero || (clickToMove != null && clickToMove.isMovingToTarget))
+                && CC.velocity.magnitude > 0.1f;
+    }
+
+    /// <summary>
+    /// Indica si el jugador debería correr (por joystick/teclas O por doble clic).
+    /// </summary>
+    private bool IsRunning()
+    {
+        if (PI.isRunning) return true;
+        return clickToMove != null && clickToMove.isMovingToTarget && clickToMove.isDoubleClick;
+    }
+
     private void SetAnimations()
     {
         float targetSpeed = 0;
 
         if (!isLanding || !isGrounded)
         {
-            targetSpeed = (PI.movement != Vector2.zero && CC.velocity.magnitude > 0.1f) ? (PI.isRunning ? 1 : 0.5f) : 0;
+            targetSpeed = IsMoving() ? (IsRunning() ? 1 : 0.5f) : 0;
         }
 
         animator.SetFloat("Movement", targetSpeed, 0.15f, Time.deltaTime);
@@ -240,15 +315,16 @@ public class PlayerControllerPlaya : MonoBehaviour
     private void PlayFX()
     {
 
-        bool movement = PI.movement != Vector2.zero && CC.velocity.magnitude > 0.1f;
+        bool moving = IsMoving();
+        bool running = IsRunning();
 
-        if (!PI.escarbando && movement && PI.isRunning && isGrounded && !isLanding)
+        if (!PI.escarbando && moving && running && isGrounded && !isLanding)
         {
             Audio.LoadClip("pasos_317ms");
             Audio.Play(true);
         }
 
-        if (!PI.escarbando && movement && !PI.isRunning && isGrounded && !isLanding)
+        if (!PI.escarbando && moving && !running && isGrounded && !isLanding)
         {
             Audio.LoadClip("pasos_500ms");
             Audio.Play(true);
@@ -266,7 +342,7 @@ public class PlayerControllerPlaya : MonoBehaviour
             Audio.Play(false);
         }
 
-        if (!PI.escarbando && !movement && !isLanding && !isCollision || !isGrounded && !isLanding || !PI.enabled && !CC.enabled)
+        if (!PI.escarbando && !moving && !isLanding && !isCollision || !isGrounded && !isLanding || !PI.enabled && !CC.enabled)
         {
             Audio.Stop();
         }
@@ -275,6 +351,12 @@ public class PlayerControllerPlaya : MonoBehaviour
     private void EnemyCollision(Vector3 collisionPoint)
     {
         isCollision = true;
+        // Al chocar se acaba el click-to-move (y su flecha)
+        if (clickToMove != null)
+        {
+            clickToMove.CancelMoveTarget();
+            clickToMove.enabled = false;
+        }
         animator.SetTrigger("Muerte");
         carPatrolling.SetState(CarPatrolling.AgentState.Patrolling);
         StartCoroutine(PerformKnockback(collisionPoint));

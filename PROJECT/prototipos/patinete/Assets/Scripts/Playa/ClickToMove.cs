@@ -1,0 +1,167 @@
+using UnityEngine;
+
+/// <summary>
+/// Click-to-move: clic izquierdo (o toque) en el terreno fija un destino; doble clic = correr.
+/// El movimiento lo aplica PlayerControllerPlaya; el indicador visual lo pinta CursorDestino.
+/// </summary>
+public class ClickToMove : MonoBehaviour
+{
+    [Header("Configuración")]
+    [Tooltip("Máscara de layers donde se puede hacer clic para moverse (el terreno). -1 = todos los layers")]
+    public LayerMask groundLayer = -1; // Todos los layers por defecto
+    [Tooltip("Distancia mínima para considerar que se ha llegado al destino")]
+    public float arrivalDistance = 0.5f;
+    [Tooltip("Distancia máxima a la que se puede hacer clic")]
+    public float maxClickDistance = 200f;
+    [Tooltip("Tiempo máximo entre clics para considerar doble clic (segundos)")]
+    public float doubleClickTime = 0.3f;
+
+    [Header("Debug")]
+    public bool showDebug = false;
+    public Color debugColor = Color.green;
+
+    /// <summary>
+    /// Destino actual del movimiento click-to-move. null si no hay destino activo.
+    /// </summary>
+    public Vector3? moveTarget { get; private set; } = null;
+
+    /// <summary>
+    /// Indica si el jugador está actualmente moviéndose hacia un destino de click.
+    /// </summary>
+    public bool isMovingToTarget => moveTarget.HasValue;
+
+    /// <summary>
+    /// Indica si el último clic fue doble clic (para correr).
+    /// </summary>
+    public bool isDoubleClick { get; private set; } = false;
+
+    // Variables para detección de doble clic
+    private float lastClickTime = 0f;
+    private Vector2 lastClickScreenPos;
+    private bool hasPendingClick = false;
+
+    private void Update()
+    {
+        // En pausa (Escape lo gestiona SceneController) no se aceptan clics
+        if (Time.timeScale == 0f) return;
+
+        // Detectar clic izquierdo del ratón o toque táctil
+        if (HasClickOrTouch(out Vector2 screenPos))
+        {
+            HandleClick(screenPos);
+        }
+    }
+
+    /// <summary>
+    /// Detecta si hubo un clic izquierdo del ratón o un toque en pantalla táctil.
+    /// Devuelve la posición en pantalla.
+    /// </summary>
+    private bool HasClickOrTouch(out Vector2 screenPosition)
+    {
+        screenPosition = Vector2.zero;
+
+        // Toque táctil (prioritario para móvil)
+        if (Input.touchCount > 0)
+        {
+            Touch touch = Input.GetTouch(0);
+            if (touch.phase == TouchPhase.Began)
+            {
+                screenPosition = touch.position;
+                return true;
+            }
+        }
+
+        // Clic izquierdo del ratón
+        if (Input.GetMouseButtonDown(0))
+        {
+            screenPosition = Input.mousePosition;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Maneja el clic/toque, detectando si es simple o doble.
+    /// </summary>
+    private void HandleClick(Vector2 screenPos)
+    {
+        float timeSinceLastClick = Time.time - lastClickTime;
+
+        // Doble clic: cerca en tiempo y espacio
+        if (hasPendingClick && timeSinceLastClick < doubleClickTime &&
+            Vector2.Distance(screenPos, lastClickScreenPos) < 50f)
+        {
+            isDoubleClick = true;
+            hasPendingClick = false;
+        }
+        else
+        {
+            isDoubleClick = false;
+            lastClickTime = Time.time;
+            lastClickScreenPos = screenPos;
+            hasPendingClick = true;
+        }
+
+        TrySetMoveTarget(screenPos);
+    }
+
+    /// <summary>
+    /// Lanza un rayo desde la cámara hasta el terreno para calcular el destino.
+    /// </summary>
+    public bool TrySetMoveTarget(Vector2 screenPosition)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+
+        Ray ray = cam.ScreenPointToRay(screenPosition);
+        if (Physics.Raycast(ray, out RaycastHit hit, maxClickDistance, groundLayer, QueryTriggerInteraction.Ignore))
+        {
+            moveTarget = hit.point;
+            if (showDebug)
+            {
+                Debug.Log($"[ClickToMove] Nuevo destino: {hit.point} (doble clic: {isDoubleClick})");
+            }
+            return true;
+        }
+
+        if (showDebug)
+        {
+            Debug.Log("[ClickToMove] No se encontró terreno en esa posición");
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Cancela el destino actual de movimiento.
+    /// </summary>
+    public void CancelMoveTarget()
+    {
+        moveTarget = null;
+        isDoubleClick = false;
+    }
+
+    /// <summary>
+    /// Comprueba si el jugador ha llegado al destino.
+    /// </summary>
+    public bool HasArrivedAtTarget(Vector3 currentPosition)
+    {
+        if (!moveTarget.HasValue) return true;
+
+        Vector3 targetFlat = new Vector3(moveTarget.Value.x, currentPosition.y, moveTarget.Value.z);
+        return Vector3.Distance(currentPosition, targetFlat) <= arrivalDistance;
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (!showDebug || !moveTarget.HasValue) return;
+
+        Gizmos.color = debugColor;
+        Gizmos.DrawSphere(moveTarget.Value, 0.3f);
+
+        if (Application.isPlaying)
+        {
+            Gizmos.DrawLine(transform.position + Vector3.up * 0.5f, moveTarget.Value + Vector3.up * 0.5f);
+        }
+    }
+}
