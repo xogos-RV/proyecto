@@ -36,6 +36,10 @@ public class PlayerControllerPlaya : MonoBehaviour
     private AudioPlayer Audio;
 
     private bool isCollision = false;
+    private bool isDead = false;
+
+    // Aviso de muerte: la escena decide qué mostrar (DeathMessage)
+    public static event System.Action PlayerDied;
 
     void Awake()
     {
@@ -52,6 +56,11 @@ public class PlayerControllerPlaya : MonoBehaviour
 
     void Update()
     {
+        if (isDead)
+        {
+            return;
+        }
+
         totalMovement = Vector3.zero;
         escarbando = PI.escarbando;
         ApplyGravity();
@@ -323,10 +332,11 @@ public class PlayerControllerPlaya : MonoBehaviour
 
         isLanding = true;
         isCollision = false;
+        isDead = true;
+        PlayerDied?.Invoke();
         Audio.LoadClip("Landing");
         Audio.Play(false);
         groundedTimer = 1;
-        // TODO game over
     }
 
     private Vector3 CalculateMovementFromCamera()

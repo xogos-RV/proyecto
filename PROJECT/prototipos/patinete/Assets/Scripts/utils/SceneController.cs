@@ -19,6 +19,7 @@ public class SceneController : MonoBehaviour
     // Estados
     private GameObject playaSceneRoot;
     private bool isGamePaused = false;
+    private bool isReturningToMenu = false;
 
     private void Awake()
     {
@@ -68,6 +69,11 @@ public class SceneController : MonoBehaviour
 
     public void LoadGameScene(string sceneName)
     {
+        if (isReturningToMenu)
+        {
+            return;
+        }
+
         if (playaSceneRoot == null)
         {
             StartCoroutine(LoadSceneAdditive(sceneName));
@@ -85,6 +91,7 @@ public class SceneController : MonoBehaviour
             mainMenuRoot.SetActive(false);
 
         // Carga la escena
+        SceneManager.sceneLoaded += OnGameSceneLoaded;
         AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
 
         while (!asyncLoad.isDone)
@@ -98,6 +105,19 @@ public class SceneController : MonoBehaviour
         playaSceneRoot = rootObjects.Length > 0 ? rootObjects[0] : null;
 
         SetupGameScene();
+    }
+
+    // Se llama antes de los Start de Playa: lo que se instancie durante la partida
+    // queda en Playa y se descarga con ella al volver al menú
+    private void OnGameSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode != LoadSceneMode.Additive)
+        {
+            return;
+        }
+
+        SceneManager.sceneLoaded -= OnGameSceneLoaded;
+        SceneManager.SetActiveScene(scene);
     }
 
     private void SetupGameScene()
@@ -152,6 +172,53 @@ public class SceneController : MonoBehaviour
         // Oculta el menú
         if (mainMenuRoot != null)
             mainMenuRoot.SetActive(false);
+    }
+
+    // Fin de partida: muestra el menú y descarga Playa (con su HUD)
+    public void ReturnToMenu()
+    {
+        if (isReturningToMenu || playaSceneRoot == null)
+        {
+            return;
+        }
+
+        StartCoroutine(UnloadGameScene());
+    }
+
+    private IEnumerator UnloadGameScene()
+    {
+        isReturningToMenu = true;
+        Scene playaScene = playaSceneRoot.scene;
+        playaSceneRoot = null;
+        playerCamera = null;
+        playerAudioListener = null;
+
+        Time.timeScale = 1;
+        isGamePaused = false;
+        Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
+
+        // Activa componentes del menú
+        if (menuAudioListener != null) menuAudioListener.enabled = true;
+        if (menuCamera != null) menuCamera.enabled = true;
+
+        // Muestra el menú
+        if (mainMenuRoot != null)
+        {
+            mainMenuRoot.SetActive(true);
+            SceneManager.SetActiveScene(mainMenuRoot.scene);
+        }
+
+        if (playaScene.IsValid() && playaScene.isLoaded)
+        {
+            AsyncOperation asyncUnload = SceneManager.UnloadSceneAsync(playaScene);
+            while (asyncUnload != null && !asyncUnload.isDone)
+            {
+                yield return null;
+            }
+        }
+
+        isReturningToMenu = false;
     }
 
     private T FindObjectInScene<T>(Scene scene) where T : Component
