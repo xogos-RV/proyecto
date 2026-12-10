@@ -181,6 +181,15 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""romper"",
+                    ""type"": ""Button"",
+                    ""id"": ""65e8accf-7a3a-46ed-b2f4-fdad5cf67857"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -601,6 +610,28 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""action"": ""drive"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""6ca4d4a9-bdc8-4a5a-af07-fe964d89dc54"",
+                    ""path"": ""<Gamepad>/buttonSouth"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""romper"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""124450db-717e-4d08-8b02-ebfb959d2947"",
+                    ""path"": ""<Keyboard>/backspace"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""romper"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -619,6 +650,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         m_player_camL = m_player.FindAction("camL", throwIfNotFound: true);
         m_player_camR = m_player.FindAction("camR", throwIfNotFound: true);
         m_player_drive = m_player.FindAction("drive", throwIfNotFound: true);
+        m_player_romper = m_player.FindAction("romper", throwIfNotFound: true);
     }
 
     ~@PlayerControls()
@@ -709,6 +741,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
     private readonly InputAction m_player_camL;
     private readonly InputAction m_player_camR;
     private readonly InputAction m_player_drive;
+    private readonly InputAction m_player_romper;
     /// <summary>
     /// Provides access to input actions defined in input action map "player".
     /// </summary>
@@ -760,6 +793,10 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "player/drive".
         /// </summary>
         public InputAction @drive => m_Wrapper.m_player_drive;
+        /// <summary>
+        /// Provides access to the underlying input action "player/romper".
+        /// </summary>
+        public InputAction @romper => m_Wrapper.m_player_romper;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -816,6 +853,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @drive.started += instance.OnDrive;
             @drive.performed += instance.OnDrive;
             @drive.canceled += instance.OnDrive;
+            @romper.started += instance.OnRomper;
+            @romper.performed += instance.OnRomper;
+            @romper.canceled += instance.OnRomper;
         }
 
         /// <summary>
@@ -857,6 +897,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @drive.started -= instance.OnDrive;
             @drive.performed -= instance.OnDrive;
             @drive.canceled -= instance.OnDrive;
+            @romper.started -= instance.OnRomper;
+            @romper.performed -= instance.OnRomper;
+            @romper.canceled -= instance.OnRomper;
         }
 
         /// <summary>
@@ -967,5 +1010,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnDrive(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "romper" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnRomper(InputAction.CallbackContext context);
     }
 }

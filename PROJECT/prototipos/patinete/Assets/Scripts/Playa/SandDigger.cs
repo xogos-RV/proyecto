@@ -17,6 +17,7 @@ public class SandDigger : MonoBehaviour
     [Range(0.01f, 0.2f)] public float digDepth = 0.05f;  // Profundidad del hoyo 
     [Range(0.01f, 1f)] public float digRate = 0.2f;       // Cadencia  
     [Range(0, 5)] public float digOffset = 1.0f; // Distancia hacia adelante donde se crea el hoyo
+    [Range(0.1f, 2f)] public float toolReach = 0.8f; // Radio no que a ferramenta recolle ameixas ao escarbar
 
     [Header("Configuración de Partículas")]
     [Range(0.1f, 2f)] public float minParticleSize = 0.3f;
@@ -126,6 +127,9 @@ public class SandDigger : MonoBehaviour
         }
 
         lastDigTime = Time.time;
+
+        // A ferramenta chega aos grupos de ameixas enterrados baixo o punto de escarbado
+        AmeixaController.NotificarEscarbado(position, toolReach);
 
         // Efecto de partículas
         SpawnDigParticles(position);
