@@ -11,7 +11,7 @@ Fuentes citadas: `DOCS/GDD.md`, `DOCS/GAMEPITCH.md`, `PLANIFICACION.md`, `README
 - [ ] Cambiar el texto de ayuda de los minijuegos del saco y del portal, que ahora está al revés, a «PULSAR: A / BACKSPACE   SAIR: B / ESC». Hoy pone «A / RETROCESO: PULSAR      B / ESC: SAIR» (`MinixogoPulso.cs:37`) y «A / BACKSPACE: PULSAR      B / ESC: SAIR» (`MinixogoMechero.cs:77`); la base común es `MinixogoPulsoBase`.
 - [ ] Backup en `proyecto\ASSETS`: todo recurso descargado (Mixamo, etc.) tiene que estar también ahí, como copia alineada con lo que usa el proyecto Unity.
   - [ ] Copiar lo ya descargado: `Remy@Old Man Walk.fbx`, `Remy@Treading Water.fbx` y `Remy@Standing React Small From Right.fbx`, más los derivados `Old Man Walk_chan.anim`, `Treading Water_chan.anim` y `Dolor_chan.anim`. En el proyecto están en `Assets/Animations/Downloads/Agua/` y `Assets/Animations/Downloads/Dolor/`.
-  - [ ] Alinear el resto de `ASSETS` con el proyecto. Ahora `ASSETS` tiene `3D_MODELS/BLENDER`, `AUDIO/CUBASE` (solo `.bak`), `FONTS`, `IMG` y `PSD`, y no tiene ninguna animación. Faltan, por ejemplo, el resto de `Assets/Animations/Downloads/` (`Muerte/`, `Salto/`, `zombie/`), los personajes `Remy.fbx`, `Ch30_nonPBR.fbx` y `Parasite.fbx`, y las imágenes nuevas de `Assets/Resources/Images/` (`navalla.png`, `mechero.png`, `mechero_rueda.png`, `vela.png`, `chama.png`). Hay que decidir si también se guardan los `.meta`.
+  - [ ] Alinear el resto de `ASSETS` con el proyecto. Ahora `ASSETS` se ordena por tipo en MAYÚSCULAS y, dentro, por escena/objeto en minúsculas (`general` si no se sabe la escena): `3D_MODELS/BLENDER` (`playa`, `patinete`, `xeringas`, `general`), `3D_MODELS/FBX` (`playa`, `patinete`), `AUDIO` (`MUSICA` con las canciones mezcladas, `CUBASE` con sus proyectos y `MEZCLAS`, `xeringas/sfx`), `FONTS/general`, `IMG` (`playa`, `xeringas`, `creditos`, `general`), `PSD` (`playa`, `general`), `TEXTURES/xeringas`, `MIXERS/xeringas`, `SCRIPTS/xeringas`, `UNITY/xeringas` y `tienda`; y no tiene ninguna animación. Faltan, por ejemplo, el resto de `Assets/Animations/Downloads/` (`Muerte/`, `Salto/`, `zombie/`), los personajes `Remy.fbx`, `Ch30_nonPBR.fbx` y `Parasite.fbx`, y las imágenes nuevas de `Assets/Resources/Images/` (`navalla.png`, `mechero.png`, `mechero_rueda.png`, `vela.png`, `chama.png`). Hay que decidir si también se guardan los `.meta`.
 
 ## Playa
 
@@ -49,7 +49,7 @@ Fuentes citadas: `DOCS/GDD.md`, `DOCS/GAMEPITCH.md`, `PLANIFICACION.md`, `README
 
 ## Xeringas (minijuego das xeringas, `Assets/Scenes/Xeringas.unity`)
 
-Escena reconstruíble con `Tools/Xeringas/Construir escena` (`Assets/Editor/XeringasConstrutor.cs`); a xeometría queda gardada na escena (non se rexenera en Play). Recursos copiados en `ASSETS/xeringas/`.
+Escena reconstruíble con `Tools/Xeringas/Construir escena` (`Assets/Editor/XeringasConstrutor.cs`); a xeometría queda gardada na escena (non se rexenera en Play). Recursos copiados por tipo en `ASSETS` (`TEXTURES/xeringas/`, `AUDIO/xeringas/sfx/`, `IMG/xeringas/`, `MIXERS/xeringas/`, `SCRIPTS/xeringas/`, `UNITY/xeringas/`...).
 
 ### Feito
 - [x] Galería porticada low-poly persistente e ordenada: `Galeria/Fachada`, `Interior`, `Suelo`, `Iluminacion`.
@@ -63,7 +63,7 @@ Escena reconstruíble con `Tools/Xeringas/Construir escena` (`Assets/Editor/Xeri
   - parede esquerda lisa e continua, sen ocos nin vexetación.
 - [x] Parede dereita: azulexo marrón, dúas portas escuras pintadas (paneis, sen ocos) e unha ventá preto da boca coa persiana verde grafiteada (a «verxa») e alféizar, sen barrotes.
 - [x] Parede esquerda escura con grafitis; teito de formigón; chan de baldosa.
-- [x] Texturas recortadas das maquetas (A10/A18) e axustadas con `ASSETS/xeringas/fonte/aclarar.py` (os valores de cor saen de A10, medidos con `mostrar.py`).
+- [x] Texturas recortadas das maquetas (A10/A18) e axustadas con `ASSETS/SCRIPTS/xeringas/fonte/aclarar.py` (os valores de cor saen de A10, medidos con `mostrar.py`).
 - [x] Iluminación en penumbra:
   - luz ambiente Trilight baixa e sol suave con sombras suaves;
   - spots na boca e no fondo claro;
@@ -86,8 +86,8 @@ Escena reconstruíble con `Tools/Xeringas/Construir escena` (`Assets/Editor/Xeri
 - [x] Modo percorrido (cámara libre) con F1 ou Select/View: WASD + rato, Q/E e Shift; no mando, sticks e gatillos. Pausa as xeringas e o tempo.
 
 ### Pendente
-- [x] Referencias (foto de Maps, maqueta e maqueta anotada) copiadas a `ASSETS/xeringas/referencia/`.
-- [x] Texturas recortadas da foto de Maps con `ASSETS/xeringas/fonte/maps.py`: persiana, azulexo marrón agrisado (liso e con grafitis), baldosa, columna redonda gris clara con grafiti lila e vermello, e parede esquerda. Perspectiva rectificada e repetibles.
+- [x] Referencias (foto de Maps, maqueta e maqueta anotada) copiadas a `ASSETS/IMG/xeringas/referencia/`.
+- [x] Texturas recortadas da foto de Maps con `ASSETS/SCRIPTS/xeringas/fonte/maps.py`: persiana, azulexo marrón agrisado (liso e con grafitis), baldosa, columna redonda gris clara con grafiti lila e vermello, e parede esquerda. Perspectiva rectificada e repetibles.
 - [x] Pasada de luz contra a foto: chan próximo máis escuro, paredes lavadas con spots laterais, fondo máis claro e vexetación atenuada. A axuda do modo percorrido pódese ocultar para as capturas (`HUDXeringas.ocultarAxudaPercorrido`).
 - [x] Habitáculo: na súa parede dereita non hai azulexos; hai unha ventá alongada coa mesma textura 3x3 e, cara á esquina do fondo, unha porta. O escaparate de cristal longo da parede dereita da galería elimínase (o cristal de grellas finas da foto é só esa parede do habitáculo).
 - [x] Brazo ladeado (~16°) co vaivén só do antebrazo+puño (pivote no cóbado, cara atrás): brazo en dúas mallas, `BrazoXeringas.antebrazo`.
@@ -141,6 +141,7 @@ Escena reconstruíble con `Tools/Xeringas/Construir escena` (`Assets/Editor/Xeri
 
 ## Arte/Assets
 
+- Normas de ASSETS (obligatorio): carpetas de TIPO en MAYÚSCULAS y carpetas hijas de escena/objeto en minúsculas; lo que no tenga escena asignada va a `general` dentro de su tipo; las canciones ya mezcladas van en `ASSETS/AUDIO/MUSICA` (nunca dentro de `CUBASE`); las exportaciones de mezclas de Cubase van en `ASSETS/AUDIO/CUBASE/MEZCLAS`; los modelos de Blender van en `ASSETS/3D_MODELS/BLENDER/<escena>`. Mantener actualizadas las rutas de la documentación y borrar las carpetas vacías que no cumplan este criterio.
 - [ ] Personajes finales: Estribo, la Señora clienta y el Policía. (PLANIFICACION semana 5; GDD personajes)
 - [ ] Escenarios finales: calles, playas e interiores. (PLANIFICACION semana 5)
 - [ ] Narrativa: lore fragmentado mediante interacciones con los habitantes de la villa, y mini narrativas en eventos aleatorios sobre la adicción del protagonista. Final circular. (GDD narrativa)
@@ -173,5 +174,5 @@ Escena reconstruíble con `Tools/Xeringas/Construir escena` (`Assets/Editor/Xeri
   - Hecho (13 dic 2026): repeticiones híbridas en Xeringas (RepeticionXeringas.cs: entrada por frame + dt + foto del estado cada 1 s, RNG con semilla, binario .xrep en persistentDataPath/repeticions, top 3 automático) y attract mode en Main (AtraccionMenu.cs, 20 s de inactividad).
 - [ ] Modo historia: arranca directamente en Xeringas antes do menú Main con 50 € (XogoXeringas.dineiroInicialHistoriaCents = 5000, xa configurable); ao morrer vai ao menú principal e de aí segue á Playa como xa funciona; gañar Xeringas queda como oco para un segundo final («non caíches nas drogas»).
 - [ ] Vídeo de partida completa de Xeringas v11 feito con Unity Recorder 5.1.8 + piloto automático (PilotoXeringas.cs, Tools/Xeringas/Grabar partida): VIDEO/partida_xeringas_v11.mp4. Pendente: revisar o piloto cando cambie a mecánica e, se se quere, gravar con son (o Recorder en modo MP4 vai a ~1 fps nesta GPU; úsase secuencia JPEG + ffmpeg).
-- [x] SFX Xiringas (ElevenLabs): 25 eventos (50 clips, 2 variantes) en ASSETS/xeringas/audio/sfx y Assets/Audio/SFX/Xeringas; SonsXeringas.cs + Resources/Audio/SonsXeringas.asset (Tools/Xeringas/Construir sons), salida al grupo SFX del mixer.
+- [x] SFX Xiringas (ElevenLabs): 25 eventos (50 clips, 2 variantes) en ASSETS/AUDIO/xeringas/sfx y Assets/Audio/SFX/Xeringas; SonsXeringas.cs + Resources/Audio/SonsXeringas.asset (Tools/Xeringas/Construir sons), salida al grupo SFX del mixer.
 - [ ] Voces del camello grabadas por Rutita en ElevenLabs
