@@ -1,0 +1,217 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 760439df9bd4fc348adef973ce1ce4b1, type: 3}
+  m_Name: SonsXeringas
+  m_EditorClassIdentifier: Assembly-CSharp::SonsXeringasConfig
+  grupoSfx: SFX
+  volumeMestre: 1
+  entradas:
+  - nome: LanzarCarga
+    son: 0
+    clips:
+    - {fileID: 8300000, guid: 5c82cb83f6242c14bbd0d324ae3cf1fd, type: 3}
+    - {fileID: 8300000, guid: bfd07c993c96a1344be7d3ecdefa0ddf, type: 3}
+    volume: 0.8
+    pitchAleatorio: 0.03
+    espacial: 0
+  - nome: LanzarSoltar
+    son: 1
+    clips:
+    - {fileID: 8300000, guid: 7dcf84dff4bfc6843a40430f6f8f9112, type: 3}
+    - {fileID: 8300000, guid: 9a531767766ddba40bfe861362b03396, type: 3}
+    volume: 0.8
+    pitchAleatorio: 0.05
+    espacial: 0
+  - nome: Agarrar
+    son: 2
+    clips:
+    - {fileID: 8300000, guid: f1e5aedb291caad4589ddf2d7ebab3a7, type: 3}
+    - {fileID: 8300000, guid: 919e0d764eb35304da82590030c2c08c, type: 3}
+    volume: 0.9
+    pitchAleatorio: 0.05
+    espacial: 0
+  - nome: ImpactoCarne
+    son: 3
+    clips:
+    - {fileID: 8300000, guid: 75ad811c9cff5244d815c4966ee4bf25, type: 3}
+    - {fileID: 8300000, guid: 37ca8a0c67ec1de418b3341120ef3a88, type: 3}
+    volume: 0.9
+    pitchAleatorio: 0.05
+    espacial: 0
+  - nome: ImpactoParede
+    son: 4
+    clips:
+    - {fileID: 8300000, guid: bb85ca77e3dac1f44be954d208726079, type: 3}
+    - {fileID: 8300000, guid: 05b930c47052f624390519c64774e9ed, type: 3}
+    volume: 0.9
+    pitchAleatorio: 0.05
+    espacial: 0
+  - nome: ImpactoChan
+    son: 5
+    clips:
+    - {fileID: 8300000, guid: 7f2aa954b2c99a64386a6196131b9469, type: 3}
+    - {fileID: 8300000, guid: 1cb228402fe96fa4fb7dc738d944db43, type: 3}
+    volume: 0.9
+    pitchAleatorio: 0.05
+    espacial: 0
+  - nome: RouboCarteira
+    son: 6
+    clips:
+    - {fileID: 8300000, guid: ce316abea2cb6f94e9433287a4043d14, type: 3}
+    - {fileID: 8300000, guid: 0f2d3421dc5a6364b9cd0ba109dc1b66, type: 3}
+    volume: 0.7
+    pitchAleatorio: 0.05
+    espacial: 0
+  - nome: PatineteChegada
+    son: 7
+    clips:
+    - {fileID: 8300000, guid: 2b3f743e8245eff4ea9c6a76c59f26b9, type: 3}
+    - {fileID: 8300000, guid: 2a2741c38654ab245a98277e13122cbb, type: 3}
+    volume: 0.6
+    pitchAleatorio: 0.03
+    espacial: 1
+  - nome: Pasos
+    son: 8
+    clips:
+    - {fileID: 8300000, guid: b3265b02c00f38e4ea24b8de9206d33b, type: 3}
+    - {fileID: 8300000, guid: bd736263752312a4c9e7217ef7609390, type: 3}
+    volume: 0.7
+    pitchAleatorio: 0.05
+    espacial: 1
+  - nome: Ronquido
+    son: 9
+    clips:
+    - {fileID: 8300000, guid: 2a0a779b3f7dcde4192adf54f1b64fab, type: 3}
+    - {fileID: 8300000, guid: a89f88c0ed6229f46b531ca4a89fee86, type: 3}
+    volume: 1
+    pitchAleatorio: 0
+    espacial: 0
+  - nome: Latido
+    son: 10
+    clips:
+    - {fileID: 8300000, guid: 8f0aa1220574de94db840eacb23c4e86, type: 3}
+    - {fileID: 8300000, guid: 62fc35e783cf03249a62f8033d7d7d5c, type: 3}
+    volume: 0.8
+    pitchAleatorio: 0
+    espacial: 0
+  - nome: Zumbido
+    son: 11
+    clips:
+    - {fileID: 8300000, guid: 987e9a8135f2ac748bc4834a8f49fb84, type: 3}
+    - {fileID: 8300000, guid: 79f714e279eabed488f44de82bcd6e30, type: 3}
+    volume: 0.22
+    pitchAleatorio: 0
+    espacial: 0
+  - nome: WhooshAvance
+    son: 12
+    clips:
+    - {fileID: 8300000, guid: a52091be7d4dd7d4890a554eb8de56b0, type: 3}
+    - {fileID: 8300000, guid: 2f33aac07673f724ca4dd5995b99bbe2, type: 3}
+    volume: 0.45
+    pitchAleatorio: 0.05
+    espacial: 0
+  - nome: Desmaio
+    son: 13
+    clips:
+    - {fileID: 8300000, guid: cfe422205d4ad0341bde4d686f4f3f59, type: 3}
+    - {fileID: 8300000, guid: f2fe4373ae642664e883c060765967e7, type: 3}
+    volume: 0.8
+    pitchAleatorio: 0.03
+    espacial: 0
+  - nome: Disparo
+    son: 14
+    clips:
+    - {fileID: 8300000, guid: 40b09b3caf3649048ae738081a199541, type: 3}
+    - {fileID: 8300000, guid: bff0d685db4b41d4184b1fcb980b5af2, type: 3}
+    volume: 0.5
+    pitchAleatorio: 0.06
+    espacial: 1
+  - nome: Disparos
+    son: 15
+    clips:
+    - {fileID: 8300000, guid: c8937847f10922b46b3b1cad5f02b9c9, type: 3}
+    - {fileID: 8300000, guid: bb55d974fc37112479661716212bdf0b, type: 3}
+    volume: 0.6
+    pitchAleatorio: 0.02
+    espacial: 0
+  - nome: Vitoria
+    son: 16
+    clips:
+    - {fileID: 8300000, guid: f4bd5eb105cb0df4eb2b7480806bf2c5, type: 3}
+    - {fileID: 8300000, guid: 9616c1c739139334085e4ed43be78cdd, type: 3}
+    volume: 0.55
+    pitchAleatorio: 0
+    espacial: 0
+  - nome: Derrota
+    son: 17
+    clips:
+    - {fileID: 8300000, guid: 168663ab074c19b4ca8de4fc87b8ec0f, type: 3}
+    - {fileID: 8300000, guid: a83b06a5da65d2b44997fd4ad18f99a8, type: 3}
+    volume: 0.6
+    pitchAleatorio: 0
+    espacial: 0
+  - nome: Moedas
+    son: 18
+    clips:
+    - {fileID: 8300000, guid: 179c4f56051bbf544b42adda9514ddef, type: 3}
+    - {fileID: 8300000, guid: 43df13460feda484dba1487d867fb1b4, type: 3}
+    volume: 0.7
+    pitchAleatorio: 0.05
+    espacial: 0
+  - nome: Billetes
+    son: 19
+    clips:
+    - {fileID: 8300000, guid: 5cad931ce3ec45f4a9ac7c15e21ab999, type: 3}
+    - {fileID: 8300000, guid: ab31c8595a70d334d84f094a13dd6a7d, type: 3}
+    volume: 0.8
+    pitchAleatorio: 0.05
+    espacial: 0
+  - nome: ArcadeMoeda
+    son: 20
+    clips:
+    - {fileID: 8300000, guid: a7e3a71e596860148b87928c2a98d3b8, type: 3}
+    - {fileID: 8300000, guid: 9b4a5da1d9857a747863438df62da001, type: 3}
+    volume: 0.5
+    pitchAleatorio: 0
+    espacial: 0
+  - nome: ArcadeMover
+    son: 21
+    clips:
+    - {fileID: 8300000, guid: c4800c989e3694147b7a5723dcd8a224, type: 3}
+    - {fileID: 8300000, guid: 2390bb43c7f145743abb32a1e7edce71, type: 3}
+    volume: 0.5
+    pitchAleatorio: 0
+    espacial: 0
+  - nome: ArcadeConfirmar
+    son: 22
+    clips:
+    - {fileID: 8300000, guid: 91a0d978d6058e84fb2547a538a624da, type: 3}
+    - {fileID: 8300000, guid: 54e5856acad91d844ba2b4afe9cc467a, type: 3}
+    volume: 0.5
+    pitchAleatorio: 0
+    espacial: 0
+  - nome: ArcadeGameOver
+    son: 23
+    clips:
+    - {fileID: 8300000, guid: 5fd5da15bc98a454cb55b0df7e1a2534, type: 3}
+    - {fileID: 8300000, guid: 576c9e7bae843a8419860e618d60bd76, type: 3}
+    volume: 0.5
+    pitchAleatorio: 0
+    espacial: 0
+  - nome: Ambiente
+    son: 24
+    clips:
+    - {fileID: 8300000, guid: 45142549c9efec04c80bfcc3c8007dc5, type: 3}
+    - {fileID: 8300000, guid: c645b48f086b68a4cb1f671ec45c2e63, type: 3}
+    volume: 1
+    pitchAleatorio: 0
+    espacial: 0

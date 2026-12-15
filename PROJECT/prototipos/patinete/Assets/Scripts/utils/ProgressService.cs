@@ -9,7 +9,7 @@ using UnityEngine;
 public class GameProgress
 {
     public int version = 1;
-    public int moneyCents = 0;      // diñeiro en céntimos, para non arrastrar erros de float
+    public int moneyCents = 0;      // diñeiro en céntimos, para non arrastrar erros de float. Pode ser negativo: débeda ("fiado")
     public int collectedClams = 0;  // ameixas en stock para vender no reparto (o peso sae de aquí)
     // Saco da praia: ao morrer, todo o que levaba o xogador queda aquí ata que rompa o saco
     public int sackClams = 0;
@@ -54,6 +54,8 @@ public static class ProgressService
     public static int SackMoneyCents => Data.sackMoneyCents;
     public static bool SackTenBotin => Data.sackClams > 0 || Data.sackMoneyCents > 0;
     public static bool IsDirty => dirty;
+    // Diñeiro negativo: débeda que se arrastra ás partidas novas
+    public static bool TenFiado => Data.moneyCents < 0;
 
     // Sen recarga de dominio ao entrar en Play, os estáticos sobreviven: limpámolos
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -127,11 +129,12 @@ public static class ProgressService
     }
 
     // Ao morrer: as ameixas e o diñeiro do xogador pasan ao saco (acumúlase co que xa tiña)
-    // e o xogador queda a 0. Devolve as ameixas movidas.
+    // e o xogador queda a 0. A débeda (diñeiro negativo) non vai ao saco: queda co xogador.
+    // Devolve as ameixas movidas.
     public static int MoveAllToSack()
     {
         int clams = Data.collectedClams;
-        int cents = Data.moneyCents;
+        int cents = Mathf.Max(0, Data.moneyCents);
         if (clams == 0 && cents == 0)
         {
             return 0;
@@ -140,7 +143,7 @@ public static class ProgressService
         Data.sackClams += clams;
         Data.sackMoneyCents += cents;
         Data.collectedClams = 0;
-        Data.moneyCents = 0;
+        Data.moneyCents -= cents;
         MarkDirty();
         Save();
         return clams;
@@ -209,9 +212,25 @@ public static class ProgressService
         }
     }
 
-    // Para probas: borra o progreso gardado
-    public static void ResetProgress()
+    // Partida nova: bórrase todo agás a débeda. Se o diñeiro era negativo ("fiado"), a partida
+    // nova empeza con esa débeda; o diñeiro positivo non se conserva.
+    public static void NovaPartida()
     {
+        int fiado = Mathf.Min(0, Data.moneyCents);
+        data = new GameProgress();
+        data.moneyCents = fiado;
+        MarkDirty();
+        Save();
+    }
+
+    // Para probas: borra o progreso gardado. Por defecto mantén a débeda (o fiado sobrevive)
+    public static void ResetProgress(bool manterFiado = true)
+    {
+        if (manterFiado)
+        {
+            NovaPartida();
+            return;
+        }
         data = new GameProgress();
         MarkDirty();
         Save();
