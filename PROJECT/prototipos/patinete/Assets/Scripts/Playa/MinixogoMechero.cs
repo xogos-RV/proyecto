@@ -74,9 +74,9 @@ public class MinixogoMechero : MinixogoPulsoBase
 
     protected override string NomeCanvas => "CanvasMinixogoMechero";
     protected override string TextoTitulo => "ACENDE A VELA";
-    protected override string TextoAxuda => "A / BACKSPACE: PULSAR      B / ESC: SAIR";
-    protected override string TextoFallo => "SE APAGOU";
-    protected override string TextoExito => "VELA ACESA";
+    protected override string TextoAxuda => " PULSAR: A / BACKSPACE    SAIR: B / ESC";
+    protected override string TextoFallo => "APAJOUSE";
+    protected override string TextoExito => "LUME!";
     protected override Color CorTitulo => new Color(0.98f, 0.72f, 0.3f, 1f);
     protected override Color CorContornoTitulo => new Color(45f / 255f, 15f / 255f, 5f / 255f, 1f);
     protected override Color CorTextoFallo => new Color(0.92f, 0.92f, 0.95f, 1f);

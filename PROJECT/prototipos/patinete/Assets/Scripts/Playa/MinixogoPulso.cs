@@ -34,9 +34,9 @@ public class MinixogoPulso : MinixogoPulsoBase
 
     protected override string NomeCanvas => "CanvasMinixogoSaco";
     protected override string TextoTitulo => "ROMPE O SACO";
-    protected override string TextoAxuda => "A / RETROCESO: PULSAR      B / ESC: SAIR";
-    protected override string TextoFallo => "TE CORTASTE";
-    protected override string TextoExito => "SACO ROTO";
+    protected override string TextoAxuda => "PICAR: A / RETROCESO  -  SAIR: B / ESC";
+    protected override string TextoFallo => "VASTE MATAR!";
+    protected override string TextoExito => "FESTA!";
     protected override Color CorTitulo => new Color(0.88f, 0.62f, 0.22f, 1f);
     protected override Color CorContornoTitulo => new Color(40f / 255f, 20f / 255f, 5f / 255f, 1f);
     protected override Color CorTextoFallo => new Color(0.9f, 0.08f, 0.05f, 1f);
