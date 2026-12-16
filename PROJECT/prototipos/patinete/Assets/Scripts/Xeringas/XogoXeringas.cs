@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-// Minixogo das xeringas (escena Xeringas): Estribo avanza polo corredor da galería ata a luz da rúa do
+// Minixogo das xeringas (escena Xeringas): O Punti avanza polo corredor da galería ata a luz da rúa do
 // fondo á esquerda (a META) mentres caen xeringas. O avance é automático por PASOS: ao empezar vai ata
 // o primeiro camello; cada camello durmido = un paso ata o seguinte; tras o último, paso ata a meta.
 // Só se ve un camello á vez: o seguinte aparece (entrando desde o lado) cando durmes o actual.
@@ -18,6 +18,8 @@ using UnityEngine.SceneManagement;
 //   igual que antes ao rematar o tempo en negativo.
 // - Negro total do efecto drogado: derrota por desmaio. "impactosParaMorrer" disparos: derrota.
 // - Coa cámara libre (F1 / Select) o xogo queda en pausa.
+// - Billetes: cada camello durmido solta billetes (BilletesXeringas) que suman diñeiro ao collelos.
+// - Pausa: Start / Esc / P (PausaXeringas), co panel da lenda de botóns.
 [DefaultExecutionOrder(-100)]
 public class XogoXeringas : MonoBehaviour
 {
@@ -25,7 +27,7 @@ public class XogoXeringas : MonoBehaviour
 
     public static XogoXeringas Instance { get; private set; }
 
-    [Tooltip("Agardar a A / Backspace antes de empezar (despois da pantalla de carga)")]
+    [Tooltip("Agardar a A / Enter / Backspace / Espazo antes de empezar (despois da pantalla de carga)")]
     public bool agardarInicio = true;
 
     [Header("Diñeiro")]
@@ -122,6 +124,9 @@ public class XogoXeringas : MonoBehaviour
         _ = ProgressService.Data;
         // repeticións (gravación / reprodución): engádese só se a escena non o trae
         if (GetComponent<RepeticionXeringas>() == null) gameObject.AddComponent<RepeticionXeringas>();
+        // billetes dos camellos e pausa propia (Start / Esc / P): engádense se a escena non os trae
+        if (GetComponent<BilletesXeringas>() == null) gameObject.AddComponent<BilletesXeringas>();
+        if (GetComponent<PausaXeringas>() == null) gameObject.AddComponent<PausaXeringas>();
         // música da escena (A_la_Espera): créase se non vén xa do arcade
         musica = MusicaXeringas.Obter(); // carga o progreso se aínda non se cargou
     }
@@ -139,6 +144,8 @@ public class XogoXeringas : MonoBehaviour
         // modo historia: diñeiro inicial configurable (nin en arcade nin en repetición)
         if (dineiroInicialHistoriaCents >= 0 && !ArcadeXeringas.PartidaArcade && !RepeticionXeringas.EnRepeticion && ProgressService.MoneyCents != dineiroInicialHistoriaCents)
             ProgressService.AddMoneyCents(dineiroInicialHistoriaCents - ProgressService.MoneyCents);
+        // a pausa da partida é a de PausaXeringas (panel con lenda): a xeral do SceneController (menú Main) queda bloqueada
+        if (!RepeticionXeringas.EnRepeticion) SceneController.PausaBloqueada = true;
         if (!RepeticionXeringas.EnRepeticion && musica != null)
         {
             musica.Play();
@@ -153,6 +160,7 @@ public class XogoXeringas : MonoBehaviour
         if (Instance == this)
         {
             if (!RepeticionXeringas.BloquearGardado) ProgressService.SaveIfDirty(0f);
+            if (!RepeticionXeringas.EnRepeticion) SceneController.PausaBloqueada = false;
             if (musica != null) musica.Parar();
             Instance = null;
         }
@@ -249,6 +257,9 @@ public class XogoXeringas : MonoBehaviour
     {
         Durmidos++;
         if (c == null || c != CamelloActual) return;
+        // billetes disparados desde o camello: cóllense no avance ata o seguinte
+        BilletesXeringas billetes = GetComponent<BilletesXeringas>();
+        if (billetes != null) billetes.Soltar(c, indiceCamello);
         indiceCamello++;
         CamelloXeringas seguinte = CamelloActual;
         if (seguinte != null)
@@ -302,6 +313,7 @@ public class XogoXeringas : MonoBehaviour
 
         if (RepeticionXeringas.EnRepeticion) { RepeticionXeringas.Instance.Sair(); yield break; }
         if (ArcadeXeringas.PartidaArcade) { ArcadeXeringas.FinPartida(this); yield break; } // modo arcade: final, puntuación e iniciais
+        if (ArcadeXeringas.SesionArcade) { ArcadeXeringas.VolverAoTitulo(); yield break; } // arcade solto sen partida lanzada: nunca a Main/Playa
         SceneController.PausaBloqueada = false;
         SceneController sc = FindAnyObjectByType<SceneController>();
         if (derrota)

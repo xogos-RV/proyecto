@@ -10,7 +10,7 @@
 2. **Completar el GDD**:
    - Detallar mecánicas (primarias, secundarias, terciarias).
    - Desarrollar la narrativa (estructura, arquetipos, lore).
-   - Definir personajes (Estribo, Señora Clienta, Policía).
+   - Definir personajes (El Punti, Señora Clienta, Policía).
    - Especificar niveles, escenarios y objetivos.
 3. **Planificación de tareas**:
    - Dividir el trabajo en tareas semanales.
@@ -84,7 +84,7 @@
 ### Tareas:
 
 1. **Crear/Integrar assets finales**:
-   - Personajes (Estribo, Señora Clienta, Policía).
+   - Personajes (El Punti, Señora Clienta, Policía).
    - Escenarios (calles, playas, interiores).
    - Objetos (patinete, ameixas, cabichas).
 2. **Añadir efectos sonoros**:

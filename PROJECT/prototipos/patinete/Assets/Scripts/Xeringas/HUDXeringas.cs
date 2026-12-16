@@ -93,6 +93,7 @@ public class HUDXeringas : MonoBehaviour
         public TMP_Text texto;
         public Vector2 orixe;
         public float t;
+        public Color corCaixa, corTexto;
     }
 
     private readonly List<ItemPopup> activos = new List<ItemPopup>();
@@ -128,6 +129,7 @@ public class HUDXeringas : MonoBehaviour
     {
         if (textoDinheiro != null) corDinheiro = textoDinheiro.color;
         if (textoPercorrido != null) textoPercorrido.gameObject.SetActive(false);
+        FontesExplicacions();
         Actualizar();
     }
 
@@ -135,6 +137,15 @@ public class HUDXeringas : MonoBehaviour
     {
         Actualizar();
         AnimarPopups(Time.unscaledDeltaTime);
+    }
+
+    // v20: a Cowboy queda só para o título e os marcadores (euros e tempo); as explicacións van en LiberationSans SDF
+    private void FontesExplicacions()
+    {
+        TMP_FontAsset lib = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        if (lib == null) return;
+        foreach (TMP_Text t in new TMP_Text[] { textoAxuda, textoXeringa, textoPercorrido } /* v20e: textoCentro queda coa fonte da v1.1 (en LiberationSans saía con glifos diminutos) */)
+            if (t != null) { t.font = lib; t.fontStyle &= ~FontStyles.UpperCase; }
     }
 
     private void Actualizar()
@@ -156,7 +167,7 @@ public class HUDXeringas : MonoBehaviour
         if (textoXeringa != null && textoXeringa.gameObject.activeSelf != enMan) textoXeringa.gameObject.SetActive(enMan);
         if (enMan && textoXeringa != null)
         {
-            const string tx = "MANTER RT / ESPAZO E SOLTAR";
+            const string tx = "MANTER RT / ESPAZO / RETROCESO E SOLTAR";
             if (textoXeringa.text != tx) textoXeringa.text = tx;
         }
         ActualizarMira(br, enMan);
@@ -264,17 +275,46 @@ public class HUDXeringas : MonoBehaviour
     // Para probas: posición en pantalla do punto de mira (ou NaN se non se ve)
     public Vector2 PosicionMira => mira != null && mira.gameObject.activeSelf ? mira.anchoredPosition : new Vector2(float.NaN, float.NaN);
 
+    [Header("Texto de inicio")]
+    [Tooltip("Instrución única do inicio (a lenda de botóns está na pausa: Start / Esc / P)")]
+    public string textoInicio = "COLLE AS XERINGUILLAS E LANZALLAS AOS CAMELLOS"; // sen til: a Cowboy Movie SDF (atlas estático) non ten rasterizadas as vogais acentuadas
+    [Tooltip("Cor do texto de inicio (ámbar: o branco perdíase contra a luz do fondo)")]
+    public Color corInicio = new Color(1f, 0.8f, 0.2f, 1f);
+    [Tooltip("Opacidade do panel escuro detrás do texto de inicio")]
+    [Range(0f, 1f)] public float opacidadeFondoInicio = 0.55f;
+
+    // v20e: mentres se ve o teclado de inicio, o texto central non se pinta detrás del
+    private TeclasInicioXeringas tecladoInicio;
+    private void LateUpdate()
+    {
+        if (textoCentro == null) return;
+        if (tecladoInicio == null) tecladoInicio = FindAnyObjectByType<TeclasInicioXeringas>();
+        bool oculto = tecladoInicio != null && tecladoInicio.Visible;
+        if (textoCentro.enabled == oculto) textoCentro.enabled = !oculto;
+    }
+
     public void MostrarInicio(bool mostrar)
     {
+        XogoXeringas xogo = XogoXeringas.Instance;
         if (textoCentro != null)
         {
             textoCentro.gameObject.SetActive(mostrar);
-            if (mostrar) textoCentro.text = ConEuro("CHEGA A LUZ DO FONDO EN POSITIVO\nCOLLE XIRINGAS E DURME AOS CAMELLOS");
+            if (mostrar)
+            {
+                textoCentro.text = textoInicio;
+                textoCentro.color = corInicio;
+                textoCentro.outlineWidth = 0.18f;
+                textoCentro.outlineColor = new Color32(0, 0, 0, 255);
+                PoñerFondo(opacidadeFondoInicio);
+            }
+            else if (fondoFin != null) fondoFin.enabled = false;
         }
+        // sen lenda de botóns no inicio: só o aviso de empezar se a partida o espera (modo historia)
         if (textoAxuda != null)
         {
-            textoAxuda.gameObject.SetActive(mostrar);
-            if (mostrar) textoAxuda.text = "MOVER: STICK / A-D    A / ENTER: COLLER (A TEMPO)    MANTER RT / ESPAZO: LANZAR    EMPEZAR: A / ENTER";
+            bool aviso = mostrar && xogo != null && xogo.agardarInicio && !ArcadeXeringas.PartidaArcade;
+            textoAxuda.gameObject.SetActive(aviso);
+            if (aviso) textoAxuda.text = "PULSA A / ENTER PARA EMPEZAR    START / ESC: PAUSA";
         }
     }
 
@@ -336,9 +376,11 @@ public class HUDXeringas : MonoBehaviour
     [Tooltip("Opacidade do panel escuro detrás do texto de fin (0 = sen panel)")]
     [Range(0f, 1f)] public float opacidadeFondoFin = 0.6f;
 
-    private void PoñerFondoFin()
+    private void PoñerFondoFin() { PoñerFondo(opacidadeFondoFin); }
+
+    private void PoñerFondo(float opacidade)
     {
-        if (textoCentro == null || opacidadeFondoFin <= 0f) return;
+        if (textoCentro == null || opacidade <= 0f) return;
         if (fondoFin == null)
         {
             GameObject go = new GameObject("FondoFin", typeof(RectTransform));
@@ -352,7 +394,7 @@ public class HUDXeringas : MonoBehaviour
             rtF.anchoredPosition = tc.anchoredPosition;
             rtF.sizeDelta = tc.sizeDelta + new Vector2(80f, 40f);
         }
-        fondoFin.color = new Color(0f, 0f, 0f, opacidadeFondoFin);
+        fondoFin.color = new Color(0f, 0f, 0f, opacidade);
         fondoFin.enabled = true;
     }
 
@@ -385,6 +427,14 @@ public class HUDXeringas : MonoBehaviour
         }
     }
 
+    [Tooltip("Cores do popup de diñeiro gañado (billetes)")]
+    public Color corTextoPopupMais = new Color(0.55f, 1f, 0.45f, 1f);
+    public Color corCaixaPopupMais = new Color(0.03f, 0.16f, 0.04f, 0.88f);
+
+    // Popup "+X €" (billete collido)
+    public void PopupCartos(Vector3 puntoMundo, int cents) { Popup(puntoMundo, -Mathf.Abs(cents)); }
+
+    // cents > 0: custo ("-6 €", vermello); cents < 0: gaño ("+5 €", verde)
     public void Popup(Vector3 puntoMundo, int cents)
     {
         if (capaPopups == null) return;
@@ -395,7 +445,11 @@ public class HUDXeringas : MonoBehaviour
         RectTransformUtility.ScreenPointToLocalPointInRectangle(capaPopups, sp, null, out Vector2 local);
 
         ItemPopup p = libres.Count > 0 ? libres.Pop() : CrearPopup();
-        p.texto.text = ConEuro("-" + (cents % 100 == 0 ? (cents / 100).ToString() : (cents / 100f).ToString("0.00").Replace('.', ',')) + " €");
+        bool mais = cents < 0; // cents negativos = diñeiro gañado (billetes): "+5 €" en verde
+        int abs = Mathf.Abs(cents);
+        p.texto.text = ConEuro((mais ? "+" : "-") + (abs % 100 == 0 ? (abs / 100).ToString() : (abs / 100f).ToString("0.00").Replace('.', ',')) + " €");
+        p.corCaixa = mais ? corCaixaPopupMais : corCaixaPopup;
+        p.corTexto = mais ? corTextoPopupMais : corTextoPopup;
         p.orixe = local + desprazamentoPopup;
         p.t = 0f;
         p.rt.gameObject.SetActive(true);
@@ -456,8 +510,8 @@ public class HUDXeringas : MonoBehaviour
         float alfa = 1f - Mathf.Clamp01((k - 0.6f) / 0.4f);
         p.rt.anchoredPosition = p.orixe + Vector2.up * (subidaPopup * (1f - (1f - k) * (1f - k)));
         p.rt.localScale = Vector3.one * escala;
-        Color cc = corCaixaPopup; cc.a *= alfa; p.caixa.color = cc;
-        Color ct = corTextoPopup; ct.a *= alfa; p.texto.color = ct;
+        Color cc = p.corCaixa; cc.a *= alfa; p.caixa.color = cc;
+        Color ct = p.corTexto; ct.a *= alfa; p.texto.color = ct;
     }
 }
 

@@ -1,14 +1,14 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Brazo low-poly de Estribo. Lateral rápido en X (stick / cruceta / A-D / frechas).
+// Brazo low-poly d'O Punti. Lateral rápido en X (stick / cruceta / A-D / frechas).
 // O avance polo corredor xa NON é manual: XogoXeringas manda "pasos" (PasoA) ao durmir cada camello e
 // o brazo móvese suave ata alí (o Xogador, pai do brazo e da cámara, é o que avanza en Z).
 // Botóns:
-//  - COLLER (A no mando / Enter, Enter do teclado numérico ou Backspace no teclado): xesto de roubar (zarpazo de carteirista:
+//  - COLLER (A no mando / Enter ou Enter do teclado numérico no teclado): xesto de roubar (zarpazo de carteirista:
 //    a man sae, ábrese, pecha os dedos e retírase cara ao corpo). Mentres a man está fóra, se unha
 //    xeringa que cae pasa á altura da man, cóllese. Pódense almacenar ata "maxChutas".
-//  - LANZAR (RT no mando / Espazo no teclado): MANTER = cargar (barra e punto de mira),
+//  - LANZAR (RT no mando / Espazo ou Backspace no teclado): MANTER = cargar (barra e punto de mira),
 //    SOLTAR = lanza UNHA chuta cara adiante en parábola.
 public class BrazoXeringas : MonoBehaviour
 {
@@ -424,10 +424,24 @@ public class BrazoXeringas : MonoBehaviour
     {
         if (accionSimulada && !accionSimuladaPrevia) return true;
         Keyboard k = Keyboard.current;
-        if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.backspaceKey.wasPressedThisFrame)) return true;
+        if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) return true;
         foreach (Gamepad g in Gamepad.all)
             if (g.buttonSouth.wasPressedThisFrame) return true;
         return false;
+    }
+
+    // Backspace que saíu da pausa: non lanza ata que se solte
+    private static bool ignorarBackspace;
+    public static void IgnorarBackspaceAtaSoltar() { ignorarBackspace = true; }
+    private static bool BackspaceLanzar(Keyboard k, bool mantido)
+    {
+        if (k == null) { ignorarBackspace = false; return false; }
+        if (ignorarBackspace)
+        {
+            if (k.backspaceKey.isPressed || k.backspaceKey.wasPressedThisFrame) return false;
+            ignorarBackspace = false;
+        }
+        return mantido ? k.backspaceKey.isPressed : k.backspaceKey.wasPressedThisFrame;
     }
 
     public bool PulsouLanzar()
@@ -435,6 +449,7 @@ public class BrazoXeringas : MonoBehaviour
         if (lanzarSimulado && !lanzarSimuladoPrevio) return true;
         Keyboard k = Keyboard.current;
         if (k != null && k.spaceKey.wasPressedThisFrame) return true;
+        if (BackspaceLanzar(k, false)) return true;
         foreach (Gamepad g in Gamepad.all)
             if (g.rightTrigger.wasPressedThisFrame) return true;
         return false;
@@ -445,6 +460,7 @@ public class BrazoXeringas : MonoBehaviour
         if (lanzarSimulado) return true;
         Keyboard k = Keyboard.current;
         if (k != null && k.spaceKey.isPressed) return true;
+        if (BackspaceLanzar(k, true)) return true;
         foreach (Gamepad g in Gamepad.all)
             if (g.rightTrigger.isPressed) return true;
         return false;

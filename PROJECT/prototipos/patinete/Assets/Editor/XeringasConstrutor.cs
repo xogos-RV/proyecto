@@ -52,6 +52,12 @@ public static class XeringasConstrutor
     // ventá con reixa da parede dereita (preto da boca)
     const float VentaZ0 = 1.9f, VentaZ1 = 3.7f, VentaY0 = 0.45f, VentaY1 = 2.55f;
 
+    // --- Escenario modelado en Blender. O ORIXINAL é ASSETS/3D_MODELS/BLENDER/xeringas/escenario/xeringas_escenario.blend;
+    // este FBX é un artefacto xerado (Tools/Blender/Exportar modelos ou ASSETS/SCRIPTS/general/blender/exportar_fbx.ps1): non editalo a man.
+    public const string RutaModeloEscenario = Raiz + "/Modelos/xeringas_escenario.fbx";
+    // true: a galería (fachada, interior e chan) sae do FBX; false: primitivas por código (ConstruirFachada/Interior/Suelo)
+    public static bool usarModeloBlender = true;
+
     [MenuItem("Tools/Xeringas/Construir escena")]
     static void MenuConstruir()
     {
@@ -104,9 +110,12 @@ public static class XeringasConstrutor
         Materiais m = new Materiais();
         ConfigurarIluminacion();
         GameObject galeria = new GameObject("Galeria");
-        ConstruirFachada(galeria.transform, m);
-        ConstruirInterior(galeria.transform, m);
-        ConstruirSuelo(galeria.transform, m);
+        if (!usarModeloBlender || !ConstruirDesdeModeloBlender(galeria.transform, m))
+        {
+            ConstruirFachada(galeria.transform, m);
+            ConstruirInterior(galeria.transform, m);
+            ConstruirSuelo(galeria.transform, m);
+        }
         ConstruirLuces(galeria.transform);
 
         Xeringa prefab = ConstruirPrefabXeringa(m);
@@ -178,7 +187,7 @@ public static class XeringasConstrutor
         public Materiais()
         {
             // Lit: o exterior, que recibe a luz cálida da rúa
-            formigon = Lit("Formigon", Tex("xer_formigon"), Color.white, 0.15f);
+            formigon = Lit("Formigon", Tex("xer_fachada_branca"), Color.white, 0.15f); // fachada: mesmo branco ca a columna central
             columnaFronte = Lit("Columna_Fronte", Tex("xer_columna_fronte"), Color.white, 0.15f);
             columnaLateral = Lit("Columna_Lateral", Tex("xer_columna_lateral"), Color.white, 0.15f);
             baixante = Lit("Baixante", Tex("xer_baixante"), Color.white, 0.3f);
@@ -647,6 +656,70 @@ public static class XeringasConstrutor
             new[] { null, null, new Cara(m.asfalto, 2.2f), null, null, null }, true);
         asf.transform.RotateAround(new Vector3(0f, NivelChan, -0.7f), Vector3.forward, 0.6f);
     }
+
+    // ---------------------------------------------------------------- galería dende o FBX de Blender
+    // Instancia o FBX e fai o mesmo ca Caixa/Cilindro: materiais do proxecto por nome, colliders e sombras.
+    // Os fillos chámanse "Pai_Nome" (igual ca as mallas de Assets/Xeringas/Mallas). Devolve false se non hai FBX.
+    static bool ConstruirDesdeModeloBlender(Transform galeria, Materiais m)
+    {
+        GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(RutaModeloEscenario);
+        if (fbx == null)
+        {
+            Debug.LogWarning("[Xeringas] Non existe " + RutaModeloEscenario + " (exporta con Tools/Blender/Exportar modelos); constrúese con primitivas.");
+            return false;
+        }
+        GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(fbx, galeria);
+        go.name = "Escenario_Blender";
+        go.transform.localPosition = Vector3.zero;
+        go.transform.localRotation = Quaternion.identity;
+        go.transform.localScale = Vector3.one;
+
+        var porNome = new Dictionary<string, Material>();
+        foreach (var f in typeof(Materiais).GetFields())
+            if (f.GetValue(m) is Material mat && mat != null) porNome[mat.name] = mat;
+
+        foreach (MeshRenderer mr in go.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            string nome = mr.gameObject.name;
+            Material[] ms = mr.sharedMaterials;
+            for (int i = 0; i < ms.Length; i++)
+            {
+                string nm = ms[i] != null ? ms[i].name : "(ningún)";
+                if (porNome.TryGetValue(nm, out Material propio)) ms[i] = propio;
+                else Debug.LogWarning("[Xeringas] O material '" + nm + "' de " + nome + " non ten equivalente en " + DirMat);
+            }
+            mr.sharedMaterials = ms;
+            mr.shadowCastingMode = SenSombrasBlender(nome) ? ShadowCastingMode.Off : ShadowCastingMode.On;
+            mr.receiveShadows = !nome.StartsWith("Parede_Dereita_Tramo_Azulexo"); // como en ConstruirInterior
+
+            // colliders: os mesmos ca as primitivas (BoxCollider en cada Caixa; cápsula nos cilindros; sen collider fóra)
+            Mesh malla = mr.GetComponent<MeshFilter>().sharedMesh;
+            Bounds bb = malla.bounds;
+            if (nome == "Fondo_Habitaculo_Chan_Fora" || nome == "Fondo_Habitaculo_Luz_Rua" || nome == "Columna_Central_Cable") continue;
+            if (nome == "Columna_Central_Tubo_Crema" || nome == "Columnas_Centrais_Columna_Redonda")
+            {
+                CapsuleCollider cc = mr.gameObject.AddComponent<CapsuleCollider>();
+                cc.direction = 1;
+                cc.center = bb.center;
+                cc.radius = Mathf.Max(bb.extents.x, bb.extents.z);
+                cc.height = bb.size.y;
+            }
+            else if (nome == "Suelo_Asfalto")
+                mr.gameObject.AddComponent<MeshCollider>().sharedMesh = malla; // inclinado 0,6°: a caixa aliñada quedaría máis alta
+            else
+            {
+                BoxCollider bc = mr.gameObject.AddComponent<BoxCollider>();
+                bc.center = bb.center;
+                bc.size = bb.size;
+            }
+        }
+        return true;
+    }
+
+    // As Caixa(..., sombras: false) do construtor
+    static bool SenSombrasBlender(string nome) =>
+        nome.StartsWith("Suelo_Chan_Baldosa") || nome == "Interior_Teito" || nome.StartsWith("Portas_") ||
+        nome.StartsWith("Venta_Mocheta_") || nome.StartsWith("Fondo_Habitaculo_");
 
     static Light Luz(Transform pai, string nome, LightType tipo, Vector3 pos, Vector3 rot, Color cor, float intensidade, float alcance,
         float angulo = 0f, LightShadows sombras = LightShadows.None)

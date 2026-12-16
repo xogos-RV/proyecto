@@ -378,6 +378,7 @@ public class RepeticionXeringas : MonoBehaviour
         saindo = true;
         RestaurarTrasRepeticion();
         if (ArcadeXeringas.DemoArcade) { ArcadeXeringas.VolverDaDemo(!polaPulsacion); return; }
+        if (ArcadeXeringas.SesionArcade) { ArcadeXeringas.VolverAoTitulo(); return; }
         SceneController sc = FindAnyObjectByType<SceneController>();
         if (sc != null) sc.ReturnToMenu();
         else SceneManager.LoadScene("Main");
@@ -416,6 +417,10 @@ public class RepeticionXeringas : MonoBehaviour
     {
         public string ruta; public bool ganou; public byte motivo; public int dineiroFin; public float tempo; public int frames; public long ticks; public int bytes;
     }
+
+    // Historia e arcade gardan as súas mellores por separado (top 3 de cada modo)
+    public const string CarpetaArcade = "repeticions_arcade";
+    private string CarpetaModo => ArcadeXeringas.PartidaArcade ? CarpetaArcade : carpeta;
 
     public static string Carpeta(string sub = "repeticions") => Path.Combine(Application.persistentDataPath, string.IsNullOrEmpty(sub) ? "repeticions" : sub);
 
@@ -508,12 +513,13 @@ public class RepeticionXeringas : MonoBehaviour
         try
         {
             Info nova = new Info { ganou = xogo.Gañou, motivo = (byte)xogo.MotivoFin, dineiroFin = ProgressService.MoneyCents, tempo = xogo.TempoXogo, frames = frames, ticks = ticks, bytes = fin };
-            List<Info> l = Listar(carpeta);
+            string sub = CarpetaModo;
+            List<Info> l = Listar(sub);
             l.Add(nova);
             l.Sort(Comparar);
             int pos = l.IndexOf(nova);
             if (pos < 0 || pos >= maxRepeticions) { UltimoGardado = "non entra no top " + maxRepeticions; Debug.Log("[Repeticion] " + UltimoGardado); return; }
-            string dir = Carpeta(carpeta);
+            string dir = Carpeta(sub);
             Directory.CreateDirectory(dir);
             string ruta = Path.Combine(dir, "rep_" + ticks + ".xrep");
             using (FileStream fs = new FileStream(ruta, FileMode.Create, FileAccess.Write)) fs.Write(buf.b, 0, fin);

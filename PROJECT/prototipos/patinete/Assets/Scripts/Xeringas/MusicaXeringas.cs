@@ -41,6 +41,7 @@ public class MusicaXeringas : MonoBehaviour
     private float ultimoTempo;
     private TextMeshProUGUI texto;
     private GameObject canvasTexto;
+    private TeclasInicioXeringas teclas;
 
     public static MusicaXeringas Obter()
     {
@@ -142,7 +143,7 @@ public class MusicaXeringas : MonoBehaviour
 
     public void AmosarTexto(bool v)
     {
-        if (!v) { if (canvasTexto != null) canvasTexto.SetActive(false); return; }
+        if (!v) { if (canvasTexto != null) canvasTexto.SetActive(false); if (teclas != null) teclas.Amosar(false); return; }
         if (string.IsNullOrEmpty(textoIntro)) return;
         if (canvasTexto == null)
         {
@@ -171,5 +172,8 @@ public class MusicaXeringas : MonoBehaviour
         }
         texto.text = textoIntro;
         canvasTexto.SetActive(true);
+        // v20: gráfico do teclado (moverse / pillar ao voo / lanzar) mentres dura a intro
+        if (teclas == null) teclas = gameObject.AddComponent<TeclasInicioXeringas>();
+        teclas.Amosar(true);
     }
 }

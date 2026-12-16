@@ -104,7 +104,6 @@ public class PilotoXeringas : MonoBehaviour
         if (xogo.IndiceCamello != idxVisto) { idxVisto = xogo.IndiceCamello; tEncontro = 0f; }
         tEncontro += dt;
 
-        bool movido = false;
         float eixoDirecto = float.NaN;
 
         // --- esquivar disparo (o camello avisa co láser que escintila)
@@ -131,7 +130,6 @@ public class PilotoXeringas : MonoBehaviour
         {
             tEsquiva += dt;
             eixoDirecto = Mathf.Clamp((alvoEsquiva - brazo.X) * 8f, -1f, 1f);
-            movido = true;
             if (tEsquiva > 0.95f && !aviso) { esquivando = false; alvoSuave = alvo = brazo.X; vAlvo = 0f; }
         }
 

@@ -1,1 +1,3 @@
 **/*.bak
+# copias automaticas de Blender
+*.blend1

@@ -9,7 +9,7 @@ public static class SceneObjectives
         {
             case "Playa": return "A PRAIA";
             case "Patinete": return "O REPARTO";
-            case "Xeringas": return "AS XIRINGAS";
+            case "Xeringas": return "NON ME XIRINGUES";
             default: return sceneName.ToUpperInvariant();
         }
     }
@@ -24,7 +24,7 @@ public static class SceneObjectives
             case "Patinete":
                 return "REPARTE AS AMEIXAS EN PATINETE.\nLEVAS " + FormatKgUpper(ProgressService.CollectedKg) + ".";
             case "Xeringas":
-                return "AGUANTA CO BRAZO EN ALTO ATA QUE REMATE O TEMPO.\nESQUIVA AS XIRINGAS: CADA PICOTAZO CUSTA 6 EUROS.\nSO GAÑAS SE REMATAS EN POSITIVO.";
+                return "COLLE AS XERINGUILLAS E LANZALLAS AOS CAMELLOS.\nCADA PICOTAZO CUSTA 6 EUROS.\nRECOLLE OS BILLETES QUE SOLTAN.";
             default:
                 return string.Empty;
         }

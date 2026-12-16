@@ -10,7 +10,9 @@ using UnityEngine.UI;
 // MODO ARCADE de Xeringas (primeiro produto, estilo recreativa). Escena lixeira ArcadeXeringas:
 // TÍTULO (PULSA START / ENTER) -> inactividade: DEMO (mellor repetición) -> RÉCORDS -> TÍTULO.
 // START -> INTRO (cartelas saltables) -> partida de Xeringas -> FINAL (cartela + puntuación)
-// -> INICIAIS (se entra no top 10) -> GAME OVER (récords) -> TÍTULO.
+// -> INICIAIS (sempre: se non entra no top 10 vese igual pero non se garda) -> GAME OVER (récords) -> TÍTULO.
+// Cada partida empeza en 0 € (dineiroInicialCents) e ao morir vólvese a empezar de cero.
+// Pausa na partida: Start / Esc / P (PausaXeringas). Demo: só repeticións arcade (repeticions_arcade).
 // Non garda progreso da historia (progress.json): o diñeiro da partida arcade apártase e restáurase.
 // Récords: Application.persistentDataPath/arcade_xeringas_records.json
 public class ArcadeXeringas : MonoBehaviour
@@ -24,6 +26,24 @@ public class ArcadeXeringas : MonoBehaviour
     // ---- estado entre escenas (estático)
     public static bool PartidaArcade { get; private set; }
     public static bool DemoArcade { get; private set; }
+    // true se esta ejecucion empezo na escena ArcadeXeringas (arcade solto): entao Xeringas nunca sae a Main/Playa
+    public static bool SesionArcade { get; private set; }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void DetectarSesionArcade()
+    {
+        SesionArcade = false;
+        for (int i = 0; i < SceneManager.sceneCount; i++)
+            if (SceneManager.GetSceneAt(i).name == escenaArcade) SesionArcade = true;
+    }
+    // Volta ao titulo do arcade (sen puntuacion)
+    public static void VolverAoTitulo()
+    {
+        PartidaArcade = false; DemoArcade = false;
+        estadoAoVolver = Estado.Titulo;
+        Time.timeScale = 1f;
+        SceneController.PausaBloqueada = false;
+        SceneManager.LoadScene(escenaArcade);
+    }
     public static float EsperaInicioXogo = 0.8f;
     private static bool haiResultado;
     private static Resultado ultimo;
@@ -45,8 +65,8 @@ public class ArcadeXeringas : MonoBehaviour
     [Min(1f)] public float segundosGameOver = 10f;
 
     [Header("Partida")]
-    [Tooltip("Diñeiro (céntimos) co que empeza cada partida arcade (6000 = 60 €)")]
-    public int dineiroInicialCents = 6000;
+    [Tooltip("Diñeiro (céntimos) co que empeza cada partida arcade (0 = empezar de cero)")]
+    public int dineiroInicialCents = 0;
 
     [Header("Puntuación = max(0, diñeiro final en céntimos) + bonus")]
     public int bonusVitoria = 5000;
@@ -63,12 +83,11 @@ public class ArcadeXeringas : MonoBehaviour
     public string titulo = "A CABALO DA NAVALLA";
     public string pulsaStart = "PULSA START / ENTER";
     [TextArea(2, 5)] public string[] intro = {
-        "Estribo sobrevive na vila como mariscador furtivo.\nSempre lle falta pasta e sempre lle sobran problemas.",
-        "Hoxe toca cruzar a galería. Os camellos esperan:\n«Oye tío, ¿qué hay de lo mío? ¡No te fío más, eh!»\nA saída é a luz da rúa, ao fondo á esquerda.",
-        "Do teito chove de todo. Colle as chutas no aire (A / ENTER)\ne lánzallas aos camellos (RT / ESPAZO) para durmilos.\nCada picotazo custa 6 € e nubla a vista.",
-        "Chega á luz con cartos no peto.\nSe non, a roda volve xirar."
+        "Sobrevives na vila como mariscador furtivo.\nSempre lle falta pasta e sempre lle sobran problemas.",
+        "hoxe toca chuzar polos pisos, os camellos están a la espera",
+        "COLLE AS XERINGUILLAS E LÁNZALLAS AOS CAMELLOS"
     };
-    [TextArea(2, 4)] public string finalVitoria = "Estribo chega á luz con cartos no peto.\nPor hoxe abonda... pero mañá todo volverá ao comezo.";
+    [TextArea(2, 4)] public string finalVitoria = "Chegas á luz con cartos no peto.\nPor hoxe abonda... pero mañá todo volverá ao comezo.";
     [TextArea(2, 4)] public string finalSenCartos = "Chegas á rúa co peto baleiro.\nO fiado medra e a roda volve xirar.";
     [TextArea(2, 4)] public string finalDisparo = "Os camellos cobraron o seu á súa maneira.\nNa vila ninguén pregunta.";
     [TextArea(2, 4)] public string finalDesmaio = "Tanto picotazo apagou a luz.\nEspertas onde empezaches: o ciclo de sempre.";
@@ -169,6 +188,7 @@ public class ArcadeXeringas : MonoBehaviour
         switch (estado)
         {
             case Estado.Titulo:
+                if (atras) { SairDoXogo.Sair(); break; } // ESC / B: pechar o xogo
                 if (txtPe != null) txtPe.alpha = Mathf.Repeat(Time.unscaledTime, 1f) < 0.6f ? 1f : 0f;
                 if (start) { Cambiar(Estado.Intro); break; }
                 if (inactivo >= segundosAtraccion) { if (!LanzarDemo()) Cambiar(Estado.Records); }
@@ -182,7 +202,8 @@ public class ArcadeXeringas : MonoBehaviour
                 if (start) { SonsXeringas.Tocar(SomXer.ArcadeConfirmar); introIdx++; if (introIdx >= intro.Length) LanzarPartida(); else Pintar(); }
                 break;
             case Estado.Final:
-                if (start || tEstado > 15f) Cambiar(posNovo >= 0 ? Estado.Iniciais : Estado.GameOver);
+                // sempre ás iniciais (aínda que non entre no top 10), despois GAME OVER e de novo a 0 €
+                if (start || tEstado > 15f) Cambiar(Estado.Iniciais);
                 break;
             case Estado.Iniciais:
                 ActualizarIniciais(start, atras, dx, dy);
@@ -217,7 +238,7 @@ public class ArcadeXeringas : MonoBehaviour
     }
 
     // Para probas (Pipeline)
-    public void ProbaStart() { tEstado = 1f; if (estado == Estado.Iniciais) ActualizarIniciais(true, false, 0, 0); else if (estado == Estado.Intro) { introIdx++; if (introIdx >= intro.Length) LanzarPartida(); else Pintar(); } else if (estado == Estado.Final) Cambiar(posNovo >= 0 ? Estado.Iniciais : Estado.GameOver); else if (estado == Estado.GameOver) Cambiar(Estado.Titulo); else Cambiar(Estado.Intro); }
+    public void ProbaStart() { tEstado = 1f; if (estado == Estado.Iniciais) ActualizarIniciais(true, false, 0, 0); else if (estado == Estado.Intro) { introIdx++; if (introIdx >= intro.Length) LanzarPartida(); else Pintar(); } else if (estado == Estado.Final) Cambiar(Estado.Iniciais); else if (estado == Estado.GameOver) Cambiar(Estado.Titulo); else Cambiar(Estado.Intro); }
     public void ProbaLetra(char c) { letraTecleada = char.ToUpperInvariant(c).ToString(); }
     // Probas: move a letra da casilla actual (dy = +1 arriba, -1 abaixo) ou confirma / pasa de casilla
     public void ProbaMover(int dy) { tEstado = 1f; if (estado == Estado.Iniciais) ActualizarIniciais(false, false, 0, dy); }
@@ -226,7 +247,7 @@ public class ArcadeXeringas : MonoBehaviour
 
     private bool LanzarDemo()
     {
-        string ruta = RepeticionXeringas.MellorRepeticion();
+        string ruta = RepeticionXeringas.MellorRepeticion(RepeticionXeringas.CarpetaArcade); // só partidas arcade
         if (string.IsNullOrEmpty(ruta)) return false;
         DemoArcade = true;
         MusicaXeringas.Arrancar();
@@ -256,6 +277,19 @@ public class ArcadeXeringas : MonoBehaviour
         if (d != 0) ProgressService.AddMoneyCents(d); // o diñeiro do xogador queda como estaba
         PartidaArcade = false;
         haiResultado = true;
+        SceneController.PausaBloqueada = false;
+        SceneManager.LoadScene(escenaArcade);
+    }
+
+    // Pausa -> Saír (B / Borrar): abandona a partida sen puntuación e volve ao título
+    public static void Abandonar()
+    {
+        int d = dineiroOrixinal - ProgressService.MoneyCents;
+        if (d != 0) ProgressService.AddMoneyCents(d);
+        PartidaArcade = false;
+        haiResultado = false;
+        estadoAoVolver = Estado.Titulo;
+        Time.timeScale = 1f;
         SceneController.PausaBloqueada = false;
         SceneManager.LoadScene(escenaArcade);
     }
@@ -412,7 +446,7 @@ public class ArcadeXeringas : MonoBehaviour
         TextMeshProUGUI t = go.AddComponent<TextMeshProUGUI>();
         if (f != null) t.font = f;
         t.fontSize = tam; t.color = cor; t.alignment = TextAlignmentOptions.Center; t.raycastTarget = false;
-        t.enableWordWrapping = true;
+        t.textWrappingMode = TextWrappingModes.Normal;
         Estirar(t.rectTransform, y0, y1);
         return t;
     }
@@ -452,8 +486,8 @@ public class ArcadeXeringas : MonoBehaviour
         {
             case Estado.Titulo:
                 txtTitulo.text = titulo; txtTitulo.fontSize = 150;
-                txtCorpo.text = "<size=70%>MODO ARCADE · XIRINGAS</size>";
-                txtPe.text = pulsaStart;
+                txtCorpo.text = "<size=70%>MODO ARCADE · NON ME XIRINGUES</size>";
+                txtPe.text = pulsaStart + "\n<size=60%>ESC / B: SAÍR DO XOGO</size>";
                 break;
             case Estado.Records:
                 txtTitulo.text = "RÉCORDS"; txtTitulo.fontSize = 110;
@@ -462,7 +496,7 @@ public class ArcadeXeringas : MonoBehaviour
                 txtPe.text = pulsaStart;
                 break;
             case Estado.Intro:
-                txtTitulo.text = "ESTRIBO"; txtTitulo.fontSize = 110;
+                txtTitulo.text = "NON ME XIRINGUES"; txtTitulo.fontSize = 110; // título anónimo da intro (o protagonista non se nomea no xogo)
                 txtCorpo.text = intro.Length > 0 ? intro[Mathf.Clamp(introIdx, 0, intro.Length - 1)] : "";
                 txtCabeceira.text = (introIdx + 1) + " / " + intro.Length;
                 txtPe.text = "<size=75%>A / ENTER: seguinte    START / ESC: saltar</size>";
@@ -479,13 +513,14 @@ public class ArcadeXeringas : MonoBehaviour
                     string.Format("Chutas x{0}      {1,8}\n", r.chutas, r.chutas * bonusChuta) +
                     (r.ganou ? string.Format("Vitoria        {0,8}\nTempo {1,5:F1}s   {2,8}\n", bonusVitoria, r.tempo, bt) : "") +
                     "</mspace></size><b>PUNTOS " + puntos + "</b>";
-                txtPe.text = posNovo >= 0 ? "NOVO RÉCORD!  PULSA START / ENTER" : pulsaStart;
+                txtPe.text = posNovo >= 0 ? "NOVO RÉCORD!  PULSA START / ENTER" : "PULSA START / ENTER: O TEU NOME";
                 break;
             }
             case Estado.Iniciais:
             {
-                txtTitulo.text = "NOVO RECORD"; txtTitulo.fontSize = 110;
-                System.Text.StringBuilder sb = new System.Text.StringBuilder("<size=60%>Posto " + (posNovo + 1) + " · " + puntos + " puntos</size>\n\n<size=220%><mspace=0.8em>");
+                txtTitulo.text = posNovo >= 0 ? "NOVO RECORD" : "O TEU NOME"; txtTitulo.fontSize = 110;
+                string cab = posNovo >= 0 ? "Posto " + (posNovo + 1) + " · " + puntos + " puntos" : puntos + " puntos · fóra do top " + maxRecords;
+                System.Text.StringBuilder sb = new System.Text.StringBuilder("<size=60%>" + cab + "</size>\n\n<size=220%><mspace=0.8em>");
                 for (int i = 0; i < 3; i++)
                 {
                     if (i == slot) sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(corTitulo)).Append("><u>").Append(letras[i]).Append("</u></color>");
@@ -494,7 +529,7 @@ public class ArcadeXeringas : MonoBehaviour
                 }
                 sb.Append("</mspace></size>");
                 txtCorpo.text = sb.ToString();
-                txtPe.text = "<size=70%>ARRIBA / ABAIXO: letra   A / ENTER / DEREITA: seguinte   B / BORRAR: volver   (ou teclea)</size>";
+                txtPe.text = "<size=70%>ARRIBA / ABAIXO: letra   A / ENTER / DEREITA: seguinte   B / RETROCESO: volver   (ou teclea)</size>";
                 break;
             }
             case Estado.GameOver:

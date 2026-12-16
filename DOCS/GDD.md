@@ -28,10 +28,10 @@ A continuación, preséntase unha táboa de mecánicas para **A Cabalo da Navall
 **Arquetipo**  
 O patrón narrativo que mellor encaixa coa historia é o da “Viaxe do antiHeroe”, cun final circular que reflicte a loita continua do protagonista coa súa condea.
 
-- **Inicio**: Estribo sobrevive nunha vila tradicional como mariscador furtivo.
+- **Inicio**: O Punti sobrevive nunha vila tradicional como mariscador furtivo.
 - **Chamado á aventura**: Constante necesidade de gañar pasta evitando os problemas coa policía e os vixiantes da cofradía.
 - **Probas e desafíos**: Reparto en patinete, negociacións complexas e mariscar mentres evita ser capturado.
-- **Transformación**: A transformación de **Estribo** é un ciclo de melloras e recaídas. A pesar de atopar un equilibrio temporal, a súa adicción ás drogas sempre o leva de volta ao comezo.
+- **Transformación**: A transformación d'**O Punti** é un ciclo de melloras e recaídas. A pesar de atopar un equilibrio temporal, a súa adicción ás drogas sempre o leva de volta ao comezo.
 
 **Estructura narrativa**  
 
@@ -42,7 +42,7 @@ O patrón narrativo que mellor encaixa coa historia é o da “Viaxe do antiHero
 - **Capítulo 3: A Recollida**  
   Exploración da praia e interacción cos vixiantes da cofradía.
 - **Capítulo 4: O Equilibrio**  
-  **Estribo** atopa un equilibrio temporal, pero a súa adicción provoca que volva ao punto de partida.
+  **O Punti** atopa un equilibrio temporal, pero a súa adicción provoca que volva ao punto de partida.
 
 **Elementos adicionais**
 
@@ -53,9 +53,9 @@ O patrón narrativo que mellor encaixa coa historia é o da “Viaxe do antiHero
 
 #### **Personaxes**
 
-#### **1. Personaxe Principal: Estribo**
+#### **1. Personaxe Principal: O Punti**
 
-**Importancia no xogo**: Estribo é o protagonista e o centro da historia. A súa vida como mariscador furtivo e o seu problema coa adicción ás drogas son o fío condutor que guía ao xogador a través das mecánicas e a narrativa.
+**Importancia no xogo**: O Punti é o protagonista e o centro da historia. A súa vida como mariscador furtivo e o seu problema coa adicción ás drogas son o fío condutor que guía ao xogador a través das mecánicas e a narrativa.
 
 **Rasgos que o caracterizan**:  
 - **Físicos**: Aspecto desgastado, roupas vellas de diferentes epocas. Complexión delgada, pouco áxil.  
@@ -72,37 +72,37 @@ O patrón narrativo que mellor encaixa coa historia é o da “Viaxe do antiHero
 #### **2. Personaxe Secundario: A Señora Clienta**  
 
 **Nome**: A Señora (sen nome específico, para destacar o seu papel cotián).  
-**Importancia no xogo**: É unha cliente habitual de Estribo, á que lle vende ameixas. A súa función é engadir humor e profundidade narrativa ao xogo. Historias serven para reivindicar temas sociais ou simplemente para crear un contraste cómico coa tensión do xogo.  
+**Importancia no xogo**: É unha cliente habitual do Punti, á que lle vende ameixas. A súa función é engadir humor e profundidade narrativa ao xogo. Historias serven para reivindicar temas sociais ou simplemente para crear un contraste cómico coa tensión do xogo.  
 
 **Rasgos que o caracterizan**:  
 - **Físicos**: Aparencia común, con roupas prácticas e constitucion forte.  
-- **Psicolóxicos**: Faladora e extrovertida, sempre ten algo que contar, desde problemas domésticos ata historias de politica ous dos seus mozos. Non lle importa se Estribo teña présa, sempre ten máis que dicir...  
+- **Psicolóxicos**: Faladora e extrovertida, sempre ten algo que contar, desde problemas domésticos ata historias de politica ous dos seus mozos. Non lle importa se o Punti ten présa, sempre ten máis que dicir...  
 - **Social**: Vive nun mundo propio, centrada nas súas historias.
 
 **Transformación no xogo**:  
-- A Señora non ten un arco de transformación, xa que o seu papel é ser un elemento estático que engade humor e contraste á narrativa. A súa presenza é un recordatorio de que, mentres Estribo loita pola súa supervivencia, o mundo segue adiante.  
+- A Señora non ten un arco de transformación, xa que o seu papel é ser un elemento estático que engade humor e contraste á narrativa. A súa presenza é un recordatorio de que, mentres o Punti loita pola súa supervivencia, o mundo segue adiante.  
 
 ---
 
 #### **3. Personaxe Secundario: O Policía (Antagonista)**  
 
 **Nome**: O Policía, "Pepe el hijo puta (Látigo)".  
-**Importancia no xogo**: É o antagonista principal, un policía corrupto e sen escrúpulos que só busca sacar proveito económico das situacións. Reflicte a clase política e a corrupción, servindo como un obstáculo constante para Estribo.  
+**Importancia no xogo**: É o antagonista principal, un policía corrupto e sen escrúpulos que só busca sacar proveito económico das situacións. Reflicte a clase política e a corrupción, servindo como un obstáculo constante para o Punti.  
 
 **Rasgos que o caracterizan**:  
 - **Físicos**: Uniforme impecable, gordo, fofo, paleto rural, con unha actitude arrogante e un bigote que lle dá un aire de autoritario.  
-- **Psicolóxicos**: Sen moralidade, só lle importa o diñeiro e o poder. É máis delincuente ca o propio Estribo e ten una intelixencia limitada.  
+- **Psicolóxicos**: Sen moralidade, só lle importa o diñeiro e o poder. É máis delincuente ca o propio Punti e ten una intelixencia limitada.  
 - **Social**: Fai o posible por agradar a todo o mundo e esconder a sua alma escura.
 
 **Transformación no xogo**:  
-- **Inicio**: Aparece como un obstáculo constante para Estribo, intentando capturalo.  
+- **Inicio**: Aparece como un obstáculo constante para o Punti, intentando capturalo.  
 - **Desenvolvemento**: A medida que o xogador avanza, descóbrese que o policía está involucrado en actividades ilegais.  
 - **Final**: Nunha revelación final, o policía é nomeado presidente da Xunta de Galicia.  
 
 ---
 
 ### **Conclusión**  
-Estribo é o protagonista complexo e relatable, a Señora engade humor e contraste narrativo, e o Policía serve como antagonista e crítica social.
+O Punti é o protagonista complexo e relatable, a Señora engade humor e contraste narrativo, e o Policía serve como antagonista e crítica social.
 
 ---
 ---
