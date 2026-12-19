@@ -1,3 +1,6 @@
 **/*.bak
 # copias automaticas de Blender
 *.blend1
+
+# Caché temporal de builds Android (Unity 6)
+.utmp/
