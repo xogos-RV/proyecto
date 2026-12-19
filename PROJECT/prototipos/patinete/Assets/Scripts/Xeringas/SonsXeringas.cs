@@ -92,6 +92,7 @@ public class SonsXeringas : MonoBehaviour
                 if (gs != null && gs.Length > 0) grupo = gs[0];
             }
         }
+        RexistrarFxExtra();
         pool = new AudioSource[Mathf.Max(2, voces)];
         for (int i = 0; i < pool.Length; i++) pool[i] = NovaFonte("Voz" + i);
         carga = NovaFonte("Carga");
@@ -100,6 +101,38 @@ public class SonsXeringas : MonoBehaviour
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
+    }
+
+    private void RexistrarFxExtra()
+    {
+        RexistrarSeFalta(SomXer.BotellaChan, 0.90f, 0.06f, true, "Audio/FX/botella_chan");
+        RexistrarSeFalta(SomXer.BotellaCamello, 0.95f, 0.06f, true, "Audio/FX/botella_camello");
+        RexistrarSeFalta(SomXer.HachaChan, 0.95f, 0.06f, true, "Audio/FX/hacha_chan");
+        RexistrarSeFalta(SomXer.HachaCamello, 1.00f, 0.06f, true, "Audio/FX/hacha_camello");
+        RexistrarSeFalta(SomXer.GemidoCamello, 0.90f, 0.07f, true, "Audio/FX/gemido_camello_1", "Audio/FX/gemido_camello_2");
+        RexistrarSeFalta(SomXer.GemidoXogador, 0.85f, 0.07f, false, "Audio/FX/gemido_xogador_1", "Audio/FX/gemido_xogador_2");
+    }
+
+    private void RexistrarSeFalta(SomXer son, float vol, float pitch, bool espacial, params string[] rutas)
+    {
+        SonsXeringasConfig.Entrada existente;
+        if (taboa.TryGetValue(son, out existente) && existente != null && existente.clips != null && existente.clips.Length > 0) return;
+        List<AudioClip> lista = new List<AudioClip>();
+        for (int i = 0; i < rutas.Length; i++)
+        {
+            AudioClip c = Resources.Load<AudioClip>(rutas[i]);
+            if (c != null) lista.Add(c);
+        }
+        if (lista.Count == 0) return;
+        taboa[son] = new SonsXeringasConfig.Entrada
+        {
+            nome = son.ToString(),
+            son = son,
+            clips = lista.ToArray(),
+            volume = vol,
+            pitchAleatorio = pitch,
+            espacial = espacial
+        };
     }
 
     private AudioSource NovaFonte(string nome)

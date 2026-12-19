@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -124,13 +124,127 @@ public class HUDXeringas : MonoBehaviour
     }
     private float piscaDinheiro;
     private Color corDinheiro;
+    private GameObject panelBarrasEstado;
+    private RectTransform recheoVida;
+    private Image imaxeVida;
+    private RectTransform recheoColocon;
+    private Image imaxeColocon;
 
     private void Start()
     {
         if (textoDinheiro != null) corDinheiro = textoDinheiro.color;
         if (textoPercorrido != null) textoPercorrido.gameObject.SetActive(false);
+        OcultarRombosVida();
+        CrearBarrasEstado();
         FontesExplicacions();
         Actualizar();
+    }
+
+    private void OcultarRombosVida()
+    {
+        if (iconasVida == null) return;
+        for (int i = 0; i < iconasVida.Length; i++)
+            if (iconasVida[i] != null) iconasVida[i].gameObject.SetActive(false);
+    }
+
+    private void CrearBarrasEstado()
+    {
+        if (panelBarrasEstado != null) return;
+        TMP_FontAsset lib = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+
+        panelBarrasEstado = new GameObject("BarrasEstadoHUD", typeof(RectTransform));
+        panelBarrasEstado.transform.SetParent(transform, false);
+        RectTransform rt = (RectTransform)panelBarrasEstado.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot = new Vector2(0f, 1f);
+        Vector2 pos = new Vector2(28f, -24f);
+        if (iconasVida != null && iconasVida.Length > 0 && iconasVida[0] != null)
+        {
+            RectTransform ir = iconasVida[0].rectTransform;
+            if (ir.parent == transform && ir.anchorMin.x < 0.2f && ir.anchorMax.y > 0.8f)
+                pos = new Vector2(Mathf.Max(16f, ir.anchoredPosition.x - 16f), Mathf.Min(-16f, ir.anchoredPosition.y + 12f));
+        }
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(300f, 56f);
+
+        CrearFilaBarra(rt, "FilaVida", "VIDA", 0f, lib, out recheoVida, out imaxeVida);
+        CrearFilaBarra(rt, "FilaColocon", "COLOCÓN", -30f, lib, out recheoColocon, out imaxeColocon);
+        panelBarrasEstado.SetActive(false);
+    }
+
+    private static void CrearFilaBarra(RectTransform pai, string nome, string etiqueta, float y, TMP_FontAsset fonte, out RectTransform recheo, out Image imaxeRecheo)
+    {
+        GameObject fila = new GameObject(nome, typeof(RectTransform));
+        fila.transform.SetParent(pai, false);
+        RectTransform rf = (RectTransform)fila.transform;
+        rf.anchorMin = rf.anchorMax = new Vector2(0f, 1f);
+        rf.pivot = new Vector2(0f, 1f);
+        rf.anchoredPosition = new Vector2(0f, y);
+        rf.sizeDelta = new Vector2(300f, 22f);
+
+        GameObject goLbl = new GameObject("Etiqueta", typeof(RectTransform));
+        goLbl.transform.SetParent(rf, false);
+        RectTransform rl = (RectTransform)goLbl.transform;
+        rl.anchorMin = rl.anchorMax = new Vector2(0f, 0.5f);
+        rl.pivot = new Vector2(0f, 0.5f);
+        rl.anchoredPosition = Vector2.zero;
+        rl.sizeDelta = new Vector2(98f, 22f);
+        TextMeshProUGUI lbl = goLbl.AddComponent<TextMeshProUGUI>();
+        if (fonte != null) lbl.font = fonte;
+        lbl.text = etiqueta;
+        lbl.fontSize = 16f;
+        lbl.fontStyle = FontStyles.Bold;
+        lbl.alignment = TextAlignmentOptions.MidlineLeft;
+        lbl.color = Color.white;
+        lbl.raycastTarget = false;
+
+        GameObject fondo = new GameObject("Fondo", typeof(RectTransform));
+        fondo.transform.SetParent(rf, false);
+        RectTransform rbg = (RectTransform)fondo.transform;
+        rbg.anchorMin = rbg.anchorMax = new Vector2(0f, 0.5f);
+        rbg.pivot = new Vector2(0f, 0.5f);
+        rbg.anchoredPosition = new Vector2(102f, 0f);
+        rbg.sizeDelta = new Vector2(196f, 18f);
+        Image imgBg = fondo.AddComponent<Image>();
+        imgBg.color = new Color(0.06f, 0.06f, 0.09f, 0.85f);
+        imgBg.raycastTarget = false;
+
+        GameObject fill = new GameObject("Recheo", typeof(RectTransform));
+        fill.transform.SetParent(rbg, false);
+        recheo = (RectTransform)fill.transform;
+        recheo.anchorMin = new Vector2(0f, 0f);
+        recheo.anchorMax = new Vector2(1f, 1f);
+        recheo.offsetMin = new Vector2(2f, 2f);
+        recheo.offsetMax = new Vector2(-2f, -2f);
+        imaxeRecheo = fill.AddComponent<Image>();
+        imaxeRecheo.color = Color.green;
+        imaxeRecheo.raycastTarget = false;
+    }
+
+    private void ActualizarBarrasEstado(XogoXeringas xogo)
+    {
+        OcultarRombosVida();
+        if (panelBarrasEstado == null) CrearBarrasEstado();
+        bool ver = xogo != null && xogo.Empezado && !xogo.Rematado;
+        if (panelBarrasEstado.activeSelf != ver) panelBarrasEstado.SetActive(ver);
+        if (!ver) return;
+
+        float vida01 = xogo.Vida01;
+        if (recheoVida != null) recheoVida.anchorMax = new Vector2(vida01, 1f);
+        if (imaxeVida != null)
+        {
+            imaxeVida.color = vida01 > 0.5f
+                ? Color.Lerp(new Color(0.95f, 0.85f, 0.15f, 0.95f), new Color(0.20f, 0.88f, 0.25f, 0.95f), (vida01 - 0.5f) * 2f)
+                : Color.Lerp(new Color(0.92f, 0.18f, 0.15f, 0.95f), new Color(0.95f, 0.85f, 0.15f, 0.95f), vida01 * 2f);
+        }
+
+        EfectoDrogado ef = xogo.efecto;
+        float col01 = ef != null ? ef.NivelColocon01 : 0f;
+        if (recheoColocon != null) recheoColocon.anchorMax = new Vector2(col01, 1f);
+        if (imaxeColocon != null)
+        {
+            imaxeColocon.color = Color.Lerp(new Color(0.55f, 0.25f, 0.92f, 0.95f), new Color(0.96f, 0.15f, 0.78f, 0.95f), col01);
+        }
     }
 
     private void Update()
@@ -158,7 +272,7 @@ public class HUDXeringas : MonoBehaviour
             if (textoTempo.text != tx) textoTempo.text = tx;
         }
         BrazoXeringas br = xogo != null ? xogo.brazo : null;
-        bool enMan = br != null && br.Chutas > 0 && xogo.Xogando;
+        bool enMan = br != null && (br.Chutas > 0 || br.ProxectilEnMan != null) && xogo.Xogando;
         if (barraCarga != null)
         {
             if (barraCarga.gameObject.activeSelf != enMan) barraCarga.gameObject.SetActive(enMan);
@@ -167,14 +281,15 @@ public class HUDXeringas : MonoBehaviour
         if (textoXeringa != null && textoXeringa.gameObject.activeSelf != enMan) textoXeringa.gameObject.SetActive(enMan);
         if (enMan && textoXeringa != null)
         {
-            const string tx = "MANTER RT / ESPAZO / RETROCESO E SOLTAR";
+            string tx = br.ProxectilEnMan != null
+                ? br.ProxectilEnMan.Etiqueta
+                : (ControisTactilesXeringas.Activo ? "MANTÉN LANZAR E SOLTA" : "MANTER RT / ESPAZO / RETROCESO E SOLTAR");
             if (textoXeringa.text != tx) textoXeringa.text = tx;
         }
         ActualizarMira(br, enMan);
-        ActualizarIconasChutas(br != null && xogo.Empezado && !xogo.Rematado ? br.Chutas : 0, br != null ? br.maxChutas : 0);
-        if (iconasVida != null && xogo != null)
-            for (int i = 0; i < iconasVida.Length; i++)
-                if (iconasVida[i] != null) iconasVida[i].enabled = i < xogo.VidaRestante;
+        bool mostrarMunicion = br != null && xogo != null && xogo.Empezado && !xogo.Rematado;
+        ActualizarIconasChutas(mostrarMunicion ? br.Chutas : 0, br != null ? br.maxChutas : 0, mostrarMunicion ? br.ProxectisEnMan : null);
+        ActualizarBarrasEstado(xogo);
         if (flashDano != null)
         {
             if (tDano >= 0f) tDano += Time.unscaledDeltaTime;
@@ -207,17 +322,124 @@ public class HUDXeringas : MonoBehaviour
     }
 
     private readonly List<GameObject> iconasChutas = new List<GameObject>();
+    private readonly Dictionary<ProxectilCamello.Tipo, GameObject> iconasProxectil = new Dictionary<ProxectilCamello.Tipo, GameObject>();
     public int IconasChutasVisibles { get { int n = 0; foreach (GameObject g in iconasChutas) if (g != null && g.activeSelf) n++; return n; } }
 
-    // Unha xeringa pequena por chuta almacenada (lado oposto aos rombos de vida)
-    private void ActualizarIconasChutas(int n, int max)
+    // Iconas dos obxectos collidos (na orde de lanzamento) e despois unha xeringa pequena por chuta.
+    // Se hai moitas, o espazado redúcese para que caiban na fila.
+    private readonly List<GameObject> iconasProxLista = new List<GameObject>();
+    private readonly List<ProxectilCamello.Tipo> tiposProxLista = new List<ProxectilCamello.Tipo>();
+    private const int MaxIconasFila = 14;
+
+    private void ActualizarIconasChutas(int n, int max, IReadOnlyList<ProxectilCamello> proxs)
     {
+        foreach (var kv in iconasProxectil) if (kv.Value != null && kv.Value.activeSelf) kv.Value.SetActive(false);
+        int np = 0;
+        if (proxs != null) for (int k = 0; k < proxs.Count; k++) if (proxs[k] != null) np++;
+        int total = np + n;
+        float sep = total > MaxIconasFila ? separacionChutas * MaxIconasFila / total : separacionChutas;
+
+        int idx = 0;
+        if (proxs != null)
+        {
+            for (int k = 0; k < proxs.Count; k++)
+            {
+                ProxectilCamello p = proxs[k];
+                if (p == null) continue;
+                if (idx >= iconasProxLista.Count) { iconasProxLista.Add(null); tiposProxLista.Add(p.TipoActual); }
+                if (iconasProxLista[idx] == null || tiposProxLista[idx] != p.TipoActual)
+                {
+                    if (iconasProxLista[idx] != null) Destroy(iconasProxLista[idx]);
+                    iconasProxLista[idx] = CrearIconaProxectil(p.TipoActual);
+                    tiposProxLista[idx] = p.TipoActual;
+                }
+                GameObject ic = iconasProxLista[idx];
+                if (!ic.activeSelf) ic.SetActive(true);
+                ((RectTransform)ic.transform).anchoredPosition = orixeChutas + Vector2.left * (sep * idx);
+                idx++;
+            }
+        }
+        for (int k = idx; k < iconasProxLista.Count; k++) if (iconasProxLista[k] != null && iconasProxLista[k].activeSelf) iconasProxLista[k].SetActive(false);
+
         while (iconasChutas.Count < max) iconasChutas.Add(CrearIconaChuta(iconasChutas.Count));
         for (int i = 0; i < iconasChutas.Count; i++)
         {
+            GameObject g = iconasChutas[i];
+            if (g == null) continue;
             bool v = i < n;
-            if (iconasChutas[i] != null && iconasChutas[i].activeSelf != v) iconasChutas[i].SetActive(v);
+            if (g.activeSelf != v) g.SetActive(v);
+            if (v)
+            {
+                RectTransform rt = (RectTransform)g.transform;
+                rt.anchoredPosition = orixeChutas + Vector2.left * (sep * (i + np));
+            }
         }
+    }
+
+    private GameObject CrearIconaProxectil(ProxectilCamello.Tipo tipo)
+    {
+        GameObject go = new GameObject("ProxectilHUD_" + tipo, typeof(RectTransform));
+        go.transform.SetParent(transform, false);
+        RectTransform rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = orixeChutas;
+        float s = tamanoIconaChuta;
+        rt.sizeDelta = new Vector2(s, s);
+        rt.localRotation = Quaternion.Euler(0f, 0f, -45f);
+        void Peza(string nome, Vector2 pos, Vector2 tam, Color c)
+        {
+            GameObject p = new GameObject(nome, typeof(RectTransform));
+            p.transform.SetParent(rt, false);
+            RectTransform pr = (RectTransform)p.transform;
+            pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0.5f);
+            pr.anchoredPosition = pos * s;
+            pr.sizeDelta = tam * s;
+            Image im = p.AddComponent<Image>();
+            im.raycastTarget = false;
+            im.color = c;
+        }
+
+        switch (tipo)
+        {
+            case ProxectilCamello.Tipo.Botella:
+                Peza("Corpo", new Vector2(0f, -0.10f), new Vector2(0.36f, 0.50f), new Color(0.12f, 0.55f, 0.18f, 0.98f));
+                Peza("Etiqueta", new Vector2(0f, -0.08f), new Vector2(0.38f, 0.16f), new Color(0.95f, 0.90f, 0.72f, 0.98f));
+                Peza("Pescozo", new Vector2(0f, 0.24f), new Vector2(0.16f, 0.24f), new Color(0.14f, 0.62f, 0.20f, 0.98f));
+                Peza("Corcho", new Vector2(0f, 0.39f), new Vector2(0.15f, 0.08f), new Color(0.76f, 0.56f, 0.30f, 0.98f));
+                break;
+
+            case ProxectilCamello.Tipo.Navaja:
+                Peza("Mango", new Vector2(0f, -0.22f), new Vector2(0.16f, 0.42f), new Color(0.30f, 0.16f, 0.08f, 0.98f));
+                Peza("Virola", new Vector2(0f, 0.01f), new Vector2(0.20f, 0.08f), new Color(0.88f, 0.72f, 0.22f, 0.98f));
+                Peza("Folla", new Vector2(0f, 0.26f), new Vector2(0.13f, 0.46f), new Color(0.88f, 0.92f, 0.97f, 0.98f));
+                break;
+
+            case ProxectilCamello.Tipo.JeringuillaSucia:
+                Peza("Agulla", new Vector2(0f, -0.4f), new Vector2(0.06f, 0.26f), corAgullaChuta);
+                Peza("Corpo", new Vector2(0f, -0.02f), new Vector2(0.3f, 0.5f), new Color(0.76f, 0.85f, 0.65f, 0.92f));
+                Peza("Liquido", new Vector2(0f, -0.1f), new Vector2(0.2f, 0.3f), new Color(0.35f, 0.96f, 0.18f, 0.98f));
+                Peza("Aletas", new Vector2(0f, 0.24f), new Vector2(0.52f, 0.07f), new Color(0.35f, 0.32f, 0.25f, 0.95f));
+                Peza("Embolo", new Vector2(0f, 0.36f), new Vector2(0.09f, 0.2f), new Color(0.30f, 0.26f, 0.20f, 0.95f));
+                Peza("Tope", new Vector2(0f, 0.47f), new Vector2(0.28f, 0.06f), new Color(0.35f, 0.32f, 0.25f, 0.95f));
+                break;
+
+            case ProxectilCamello.Tipo.Hacha:
+                Peza("Mango", new Vector2(-0.06f, -0.04f), new Vector2(0.13f, 0.82f), new Color(0.52f, 0.28f, 0.12f, 0.98f));
+                Peza("Cabeza", new Vector2(0.14f, 0.20f), new Vector2(0.34f, 0.30f), new Color(0.32f, 0.36f, 0.42f, 0.98f));
+                Peza("Filo", new Vector2(0.30f, 0.20f), new Vector2(0.08f, 0.34f), new Color(0.95f, 0.96f, 1f, 0.98f));
+                break;
+
+            case ProxectilCamello.Tipo.Patinete:
+                Peza("Plataforma", new Vector2(-0.02f, -0.22f), new Vector2(0.68f, 0.10f), new Color(0.18f, 0.20f, 0.25f, 0.98f));
+                Peza("RodaTras", new Vector2(-0.28f, -0.32f), new Vector2(0.18f, 0.18f), new Color(0.08f, 0.08f, 0.10f, 0.98f));
+                Peza("RodaDiant", new Vector2(0.28f, -0.32f), new Vector2(0.18f, 0.18f), new Color(0.08f, 0.08f, 0.10f, 0.98f));
+                Peza("Mastil", new Vector2(0.22f, 0.06f), new Vector2(0.09f, 0.62f), new Color(0.30f, 0.34f, 0.40f, 0.98f));
+                Peza("Manillar", new Vector2(0.14f, 0.36f), new Vector2(0.28f, 0.09f), new Color(1f, 0.60f, 0.12f, 0.98f));
+                break;
+        }
+        go.SetActive(false);
+        return go;
     }
 
     private GameObject CrearIconaChuta(int i)
@@ -285,12 +507,23 @@ public class HUDXeringas : MonoBehaviour
 
     // v20e: mentres se ve o teclado de inicio, o texto central non se pinta detrás del
     private TeclasInicioXeringas tecladoInicio;
+    // v20f: tampouco o panel escuro "FondoFin" detrás do texto; lembra se debería verse
+    private bool fondoCentroDesexado;
+    private bool TecladoInicioVisible()
+    {
+        if (tecladoInicio == null) tecladoInicio = FindAnyObjectByType<TeclasInicioXeringas>();
+        return tecladoInicio != null && tecladoInicio.Visible;
+    }
     private void LateUpdate()
     {
         if (textoCentro == null) return;
-        if (tecladoInicio == null) tecladoInicio = FindAnyObjectByType<TeclasInicioXeringas>();
-        bool oculto = tecladoInicio != null && tecladoInicio.Visible;
+        bool oculto = TecladoInicioVisible();
         if (textoCentro.enabled == oculto) textoCentro.enabled = !oculto;
+        if (fondoFin != null)
+        {
+            bool verFondo = fondoCentroDesexado && !oculto && textoCentro.gameObject.activeSelf;
+            if (fondoFin.enabled != verFondo) fondoFin.enabled = verFondo;
+        }
     }
 
     public void MostrarInicio(bool mostrar)
@@ -307,14 +540,18 @@ public class HUDXeringas : MonoBehaviour
                 textoCentro.outlineColor = new Color32(0, 0, 0, 255);
                 PoñerFondo(opacidadeFondoInicio);
             }
-            else if (fondoFin != null) fondoFin.enabled = false;
+            else
+            {
+                fondoCentroDesexado = false;
+                if (fondoFin != null) fondoFin.enabled = false;
+            }
         }
         // sen lenda de botóns no inicio: só o aviso de empezar se a partida o espera (modo historia)
         if (textoAxuda != null)
         {
             bool aviso = mostrar && xogo != null && xogo.agardarInicio && !ArcadeXeringas.PartidaArcade;
             textoAxuda.gameObject.SetActive(aviso);
-            if (aviso) textoAxuda.text = "PULSA A / ENTER PARA EMPEZAR    START / ESC: PAUSA";
+            if (aviso) textoAxuda.text = ControisTactilesXeringas.Activo ? "TOCA A PANTALLA PARA EMPEZAR" : "PULSA A / ENTER PARA EMPEZAR    START / ESC: PAUSA";
         }
     }
 
@@ -395,7 +632,8 @@ public class HUDXeringas : MonoBehaviour
             rtF.sizeDelta = tc.sizeDelta + new Vector2(80f, 40f);
         }
         fondoFin.color = new Color(0f, 0f, 0f, opacidade);
-        fondoFin.enabled = true;
+        fondoCentroDesexado = true;
+        fondoFin.enabled = !TecladoInicioVisible(); // se o teclado está visible, LateUpdate devólveo ao ocultarse
     }
 
     public void MostrarFin(bool ganou, XogoXeringas.Motivo motivo)

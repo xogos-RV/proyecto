@@ -17,6 +17,11 @@ public class XeradorXeringas : MonoBehaviour
     public float intervaloFinal = 0.32f;
     [Tooltip("Variación aleatoria do intervalo (fracción)")]
     [Range(0f, 0.9f)] public float variacionIntervalo = 0.35f;
+    [Header("Arranque suave")]
+    [Tooltip("Multiplicador do intervalo ao empezar a partida (2 = a metade de cadencia)")]
+    [Min(1f)] public float factorInicio = 4f;
+    [Tooltip("Segundos de partida (TempoXogo) ata chegar á cadencia normal")]
+    [Min(0f)] public float tempoRampa = 60f;
     [Tooltip("Probabilidade de soltar dúas xeringas á vez (ao final; ao inicio é 0)")]
     [Range(0f, 1f)] public float probabilidadeDobreFinal = 0.3f;
 
@@ -53,6 +58,19 @@ public class XeradorXeringas : MonoBehaviour
     private readonly Stack<Xeringa> libres = new Stack<Xeringa>();
     private readonly List<Xeringa> todas = new List<Xeringa>();
     private float espera = 0.6f;
+    private bool esperaInicialAxustada;
+
+    // De factorInicio (inicio) a 1 (tras tempoRampa), suave
+    public float FactorArranque
+    {
+        get
+        {
+            if (tempoRampa <= 0f || factorInicio <= 1f) return 1f;
+            XogoXeringas xogo = XogoXeringas.Instance;
+            float tt = xogo != null ? xogo.TempoXogo : 0f;
+            return Mathf.Lerp(factorInicio, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(tt / tempoRampa)));
+        }
+    }
 
     public float Dificultade
     {
@@ -68,15 +86,17 @@ public class XeradorXeringas : MonoBehaviour
     {
         XogoXeringas xogo = XogoXeringas.Instance;
         if (xogo != null && !xogo.Xogando) return;
+        float fa = FactorArranque;
+        if (!esperaInicialAxustada) { esperaInicialAxustada = true; espera *= fa; }
 
         espera -= Time.deltaTime;
         if (espera > 0f) return;
 
         float d = Dificultade;
         Lanzar(d);
-        if (RNGXeringas.Value < probabilidadeDobreFinal * d) Lanzar(d);
+        if (RNGXeringas.Value < probabilidadeDobreFinal * d / fa) Lanzar(d);
 
-        float intervalo = Mathf.Lerp(intervaloInicial, intervaloFinal, d);
+        float intervalo = Mathf.Lerp(intervaloInicial, intervaloFinal, d) * fa;
         espera = intervalo * (1f + RNGXeringas.Range(-variacionIntervalo, variacionIntervalo));
     }
 

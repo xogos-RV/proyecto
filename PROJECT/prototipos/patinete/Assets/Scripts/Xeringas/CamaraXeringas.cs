@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 // Cámara do minixogo: detrás do brazo, segue en X (con límites) e tamén en Z/Y porque é filla do
 // "Xogador", que avanza polo corredor. Engade o balanceo e a respiración do FOV do efecto drogado.
@@ -25,6 +25,12 @@ public class CamaraXeringas : MonoBehaviour
         posBase = transform.localPosition; // relativa ao Xogador (que só se move en Z e Y)
         rotBase = transform.localRotation;
         fovBase = cam != null ? cam.fieldOfView : 45f;
+    }
+
+    public void AxustarBase(float novoY, float novoZ)
+    {
+        posBase = new Vector3(posBase.x, novoY, novoZ);
+        transform.localPosition = new Vector3(transform.localPosition.x, novoY, novoZ);
     }
 
     public float ObxectivoX(float xBrazo) => Mathf.Clamp(xBrazo * seguimento, -limiteX, limiteX);

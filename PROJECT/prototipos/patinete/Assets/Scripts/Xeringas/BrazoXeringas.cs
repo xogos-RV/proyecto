@@ -1,3 +1,4 @@
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -113,6 +114,10 @@ public class BrazoXeringas : MonoBehaviour
     public float X => transform.position.x;
     public float Z => transform.position.z;
     public Xeringa EnMan { get; private set; }
+    private readonly List<ProxectilCamello> proxectis = new List<ProxectilCamello>();
+    // Obxectos do camello collidos ao voo, na orde en que se lanzan (o primeiro é o da man)
+    public IReadOnlyList<ProxectilCamello> ProxectisEnMan => proxectis;
+    public ProxectilCamello ProxectilEnMan => proxectis.Count > 0 ? proxectis[0] : null;
     public int Chutas { get; private set; }
     public bool Cargando { get; private set; }
     public float Carga01 => cargaMax > 0f ? Mathf.Clamp01(carga / cargaMax) : 1f;
@@ -190,19 +195,29 @@ public class BrazoXeringas : MonoBehaviour
         ActualizarLanzar(pulsouLanzar, mantenLanzar, dt);
         if (tRoubo >= 0f) { tRoubo += dt; if (tRoubo >= duracionRoubo) tRoubo = -1f; }
 
-        // --- lateral (rápido)
-        float eixo = xogando ? (ent ? EntradaXeringas.EixoF : LerEixo()) : 0f;
+        // --- lateral (rápido; en táctil segue directamente o arrastre do dedo en pantalla)
         Vector3 p = transform.position;
-        float obxVel = eixo * velocidade;
-        if (pasoActivo && p.x > pasoXMax) obxVel = -velocidade; // a meta está á esquerda
-        vel = Mathf.MoveTowards(vel, obxVel, aceleracion * dt);
-        float nx = p.x + vel * dt;
+        float nx;
+        if (xogando && !ent && ControisTactilesXeringas.Activo && ControisTactilesXeringas.Arrastando)
+        {
+            float dx = ControisTactilesXeringas.DeltaMundoX;
+            nx = p.x + dx;
+            vel = dt > 0.0001f ? Mathf.Clamp(dx / dt, -velocidade, velocidade) : 0f;
+        }
+        else
+        {
+            float eixo = xogando ? (ent ? EntradaXeringas.EixoF : LerEixo()) : 0f;
+            float obxVel = eixo * velocidade;
+            if (pasoActivo && p.x > pasoXMax) obxVel = -velocidade; // a meta está á esquerda
+            vel = Mathf.MoveTowards(vel, obxVel, aceleracion * dt);
+            nx = p.x + vel * dt;
+        }
         if (Mathf.Abs(nx) >= limiteX)
         {
             nx = Mathf.Clamp(nx, -limiteX, limiteX);
             vel = 0f;
         }
-        if (pasillo != null && nx != p.x && pasillo.Bloquea(nx, p.z) && !pasillo.Bloquea(p.x, p.z))
+        if (pasillo != null && nx != p.x && pasillo.BloqueaBrazo(nx, p.z) && !pasillo.BloqueaBrazo(p.x, p.z))
         {
             nx = p.x;
             vel = 0f;
@@ -308,13 +323,23 @@ public class BrazoXeringas : MonoBehaviour
         }
         if (tColler >= 0f)
         {
-            XeradorXeringas xer = xogo != null ? xogo.xerador : null;
-            Xeringa x = Chutas < maxChutas && xer != null && puno != null ? xer.BuscarParaColler(puno.position, radioColler, bandaColler) : null;
-            if (x != null) Coller(x);
+            ProxectilCamello prox = puno != null
+                ? ProxectilCamello.BuscarParaColler(puno.position, Mathf.Max(radioColler * 1.8f, 0.75f))
+                : null;
+            if (prox != null)
+            {
+                CollerProxectil(prox);
+            }
             else
             {
-                tColler += dt;
-                if (tColler > ventaColler) tColler = -1f;
+                XeradorXeringas xer = xogo != null ? xogo.xerador : null;
+                Xeringa x = Chutas < maxChutas && xer != null && puno != null ? xer.BuscarParaColler(puno.position, radioColler, bandaColler) : null;
+                if (x != null) Coller(x);
+                else
+                {
+                    tColler += dt;
+                    if (tColler > ventaColler) tColler = -1f;
+                }
             }
         }
     }
@@ -322,7 +347,7 @@ public class BrazoXeringas : MonoBehaviour
     // Manter RT = cargar, soltar = lanzar unha
     private void ActualizarLanzar(bool pulsou, bool mantido, float dt)
     {
-        if (Chutas <= 0) { Cargando = false; carga = 0f; return; }
+        if (Chutas <= 0 && ProxectilEnMan == null) { Cargando = false; carga = 0f; return; }
         if (pulsou && tLanzado < 0f) { Cargando = true; carga = 0f; SonsXeringas.CargaIniciar(); }
         if (Cargando)
         {
@@ -340,8 +365,31 @@ public class BrazoXeringas : MonoBehaviour
         SonsXeringas.Tocar(SomXer.Agarrar);
         // a man pecha xusto agora: o xesto salta ao momento do peche
         if (tRoubo < duracionRoubo * momentoPeche) tRoubo = duracionRoubo * momentoPeche;
-        if (EnMan == null) { EnMan = x; x.Coller(this); }
+        if (EnMan == null)
+        {
+            EnMan = x;
+            x.Coller(this);
+            if (ProxectilEnMan != null) EnMan.gameObject.SetActive(false);
+        }
         else x.Devolver(); // a que xa hai na man representa a morea; esta vai ao "peto"
+    }
+
+    public void CollerProxectil(ProxectilCamello prox)
+    {
+        if (prox == null || proxectis.Contains(prox)) return;
+        tColler = -1f;
+        proxectis.Add(prox);
+        if (EnMan != null) EnMan.gameObject.SetActive(false);
+        prox.Coller(this);
+        if (proxectis.Count > 1) prox.gameObject.SetActive(false); // agarda no peto ata que lle toque
+        SonsXeringas.Tocar(SomXer.Agarrar);
+        if (tRoubo < duracionRoubo * momentoPeche) tRoubo = duracionRoubo * momentoPeche;
+    }
+
+    private void OnDestroy()
+    {
+        foreach (ProxectilCamello p in proxectis) if (p != null) Destroy(p.gameObject);
+        proxectis.Clear();
     }
 
     // Lanza unha chuta coa carga actual (tamén desde probas)
@@ -349,8 +397,28 @@ public class BrazoXeringas : MonoBehaviour
     {
         Cargando = false;
         SonsXeringas.CargaParar();
-        if (Chutas <= 0) return;
         XogoXeringas xogo = XogoXeringas.Instance;
+        if (ProxectilEnMan != null)
+        {
+            ProxectilCamello prox = ProxectilEnMan;
+            proxectis.RemoveAt(0);
+            Vector3 orixeP, velP;
+            Traxectoria(out orixeP, out velP, AlcanceProxectil(prox));
+            prox.LanzarDeVolta(orixeP, velP, gravidadeLanzamento);
+            SonsXeringas.Tocar(SomXer.LanzarSoltar);
+            carga = 0f;
+            tLanzado = 0f;
+            Lanzadas++;
+            proxectis.RemoveAll(p => p == null);
+            if (proxectis.Count > 0) proxectis[0].gameObject.SetActive(true);
+            else if (Chutas > 0)
+            {
+                if (EnMan != null) EnMan.gameObject.SetActive(true);
+                else if (xogo != null && xogo.xerador != null) EnMan = xogo.xerador.NovaNaMan(this);
+            }
+            return;
+        }
+        if (Chutas <= 0) return;
         Xeringa x = EnMan;
         if (x == null && xogo != null && xogo.xerador != null) x = xogo.xerador.NovaNaMan(this);
         EnMan = null;
@@ -368,11 +436,44 @@ public class BrazoXeringas : MonoBehaviour
         if (Chutas > 0 && xogo != null && xogo.xerador != null) EnMan = xogo.xerador.NovaNaMan(this);
     }
 
-    private void Traxectoria(out Vector3 orixe, out Vector3 vel0)
+    // O patinete pesa moito: distancia (no chan) de 1,8 m sen carga a 4,8 m ao 94 %, sen chegar nunca
+    // ao camello; só coa carga a tope (>= 95 %) chega xusto aos pés do camello esperto (máx. 6,2 m).
+    public const float PatineteAlcanceMin = 1.8f;
+    public const float PatineteAlcanceParcial = 4.8f;
+    public const float PatineteAlcanceTope = 6.2f;
+    public const float PatineteCargaTope = 0.95f;
+
+    private float AlcanceProxectil(ProxectilCamello prox)
+    {
+        if (prox == null || prox.TipoActual != ProxectilCamello.Tipo.Patinete) return -1f;
+        float k = Carga01;
+        if (k < PatineteCargaTope)
+            return Mathf.Lerp(PatineteAlcanceMin, PatineteAlcanceParcial, Mathf.Clamp01(k / 0.94f));
+        float alc = PatineteAlcanceTope;
+        XogoXeringas xogo = XogoXeringas.Instance;
+        CamelloXeringas c = xogo != null ? xogo.CamelloActual : null;
+        if (c != null && c.gameObject.activeInHierarchy)
+        {
+            float dz = c.transform.position.z - Z;
+            if (dz > 0.5f) alc = Mathf.Min(dz, PatineteAlcanceTope);
+        }
+        return alc;
+    }
+
+    // alcanceChan > 0: velocidade exacta para caer no chan (chanLanzamento) a esa distancia en Z
+    private void Traxectoria(out Vector3 orixe, out Vector3 vel0, float alcanceChan = -1f)
     {
         float th = anguloLanzamento * Mathf.Deg2Rad;
-        float v = Mathf.Sqrt(AlcanceActual * gravidadeLanzamento / Mathf.Max(0.05f, Mathf.Sin(2f * th)));
         orixe = puno != null ? puno.position : transform.position + Vector3.up;
+        float v;
+        if (alcanceChan > 0f)
+        {
+            float dy = Mathf.Max(0f, orixe.y - chanLanzamento);
+            float c = Mathf.Cos(th);
+            float den = 2f * c * c * (alcanceChan * Mathf.Tan(th) + dy);
+            v = Mathf.Sqrt(gravidadeLanzamento * alcanceChan * alcanceChan / Mathf.Max(0.01f, den));
+        }
+        else v = Mathf.Sqrt(AlcanceActual * gravidadeLanzamento / Mathf.Max(0.05f, Mathf.Sin(2f * th)));
         vel0 = new Vector3(0f, Mathf.Sin(th), Mathf.Cos(th)) * v;
     }
 
@@ -380,7 +481,7 @@ public class BrazoXeringas : MonoBehaviour
     // o punto onde a parábola cruza o plano do camello (e se lle daría); se non, onde cae no chan.
     public bool PuntoMira(out Vector3 punto, out bool daAoCamello)
     {
-        Traxectoria(out Vector3 o, out Vector3 v0);
+        Traxectoria(out Vector3 o, out Vector3 v0, AlcanceProxectil(ProxectilEnMan));
         float g = gravidadeLanzamento;
         float dy = o.y - chanLanzamento;
         float tChan = (v0.y + Mathf.Sqrt(Mathf.Max(0f, v0.y * v0.y + 2f * g * dy))) / g;
@@ -423,6 +524,7 @@ public class BrazoXeringas : MonoBehaviour
     public bool PulsouColler()
     {
         if (accionSimulada && !accionSimuladaPrevia) return true;
+        if (ControisTactilesXeringas.CollerPulsado) return true;
         Keyboard k = Keyboard.current;
         if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) return true;
         foreach (Gamepad g in Gamepad.all)
@@ -447,6 +549,7 @@ public class BrazoXeringas : MonoBehaviour
     public bool PulsouLanzar()
     {
         if (lanzarSimulado && !lanzarSimuladoPrevio) return true;
+        if (ControisTactilesXeringas.LanzarPulsado) return true;
         Keyboard k = Keyboard.current;
         if (k != null && k.spaceKey.wasPressedThisFrame) return true;
         if (BackspaceLanzar(k, false)) return true;
@@ -458,6 +561,7 @@ public class BrazoXeringas : MonoBehaviour
     public bool MantenLanzar()
     {
         if (lanzarSimulado) return true;
+        if (ControisTactilesXeringas.LanzarMantido) return true;
         Keyboard k = Keyboard.current;
         if (k != null && k.spaceKey.isPressed) return true;
         if (BackspaceLanzar(k, true)) return true;
@@ -469,6 +573,7 @@ public class BrazoXeringas : MonoBehaviour
     public float LerEixo()
     {
         float x = eixoSimuladoX;
+        if (ControisTactilesXeringas.Activo) x += ControisTactilesXeringas.EixoX;
         Keyboard k = Keyboard.current;
         if (k != null)
         {
@@ -510,7 +615,8 @@ public class BrazoXeringas : MonoBehaviour
     // Disparo dun camello: sacudida forte
     public void RecibirDisparo()
     {
-        SonsXeringas.Tocar(SomXer.ImpactoCarne, 0.8f);
+        SonsXeringas.Tocar(SomXer.ImpactoCarne, 0.65f);
+        SonsXeringas.Tocar(SomXer.GemidoXogador, 0.9f);
         tempoSacudida = 0.35f;
     }
 
@@ -532,6 +638,7 @@ public class BrazoXeringas : MonoBehaviour
         tempoSacudida = 0.35f;
         Vector3 punto = puntoInxeccion != null ? puntoInxeccion.position : transform.position;
         SonsXeringas.Tocar(SomXer.ImpactoCarne);
+        SonsXeringas.Tocar(SomXer.GemidoXogador, 0.8f);
         SonsXeringas.TocarRetraso(SomXer.Moedas, 0.25f);
         if (XogoXeringas.Instance != null) XogoXeringas.Instance.RexistrarPicotazo(punto, PunoActivo || forzarPunoActivo);
         if (xeringa == null && XogoXeringas.Instance != null && XogoXeringas.Instance.xerador != null)

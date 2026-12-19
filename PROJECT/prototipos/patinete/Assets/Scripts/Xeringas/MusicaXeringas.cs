@@ -15,7 +15,7 @@ public class MusicaXeringas : MonoBehaviour
     [Tooltip("Segundo do audio no que remata a intro e pode empezar a partida")]
     [Min(0f)] public float duracionIntro = 12.1f;
     [Tooltip("Volume de fondo (baixo para non tapar os efectos)")]
-    [Range(0f, 1f)] public float volume = 0.4f;
+    [Range(0f, 1f)] public float volume = 0.05f;
     [Tooltip("Ao rematar a canción, volver ao fin da intro (se non, ao principio)")]
     public bool bucleDesdeFinIntro = true;
     [Tooltip("Segundos do fade ao gañar ou perder")]
@@ -94,7 +94,7 @@ public class MusicaXeringas : MonoBehaviour
     private void Update()
     {
         if (src == null || clip == null) return;
-        if (!rematouIntro && inicio >= 0f && TempoMusica >= duracionIntro) { rematouIntro = true; AmosarTexto(false); }
+        // A intro péchase cando o xogador completa o teclado interactivo (TeclasInicioXeringas)
 
         // bucle manual desde o fin da intro
         if (src.isPlaying)
@@ -144,6 +144,11 @@ public class MusicaXeringas : MonoBehaviour
     public void AmosarTexto(bool v)
     {
         if (!v) { if (canvasTexto != null) canvasTexto.SetActive(false); if (teclas != null) teclas.Amosar(false); return; }
+        if (Application.platform == RuntimePlatform.Android || Application.isMobilePlatform)
+        {
+            CompletarIntro();
+            return;
+        }
         if (string.IsNullOrEmpty(textoIntro)) return;
         if (canvasTexto == null)
         {
@@ -173,7 +178,15 @@ public class MusicaXeringas : MonoBehaviour
         texto.text = textoIntro;
         canvasTexto.SetActive(true);
         // v20: gráfico do teclado (moverse / pillar ao voo / lanzar) mentres dura a intro
+        rematouIntro = false;
         if (teclas == null) teclas = gameObject.AddComponent<TeclasInicioXeringas>();
+        teclas.AoCompletar = CompletarIntro;
         teclas.Amosar(true);
+    }
+
+    private void CompletarIntro()
+    {
+        rematouIntro = true;
+        AmosarTexto(false);
     }
 }

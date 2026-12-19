@@ -84,6 +84,7 @@ Escena reconstruíble con `Tools/Xeringas/Construir escena` (`Assets/Editor/Xeri
   - Configurable: `duracionVaiven`, `ventaActiva`, `intensidadeResplandor`, `duracionResplandor`, `retornoResplandor`.
 - [x] HUD estilo Praia con Cowboy Movie: tempo arriba no centro e diñeiro abaixo á dereita coa icona do turuto; o diñeiro negativo sae en vermello.
 - [x] Modo percorrido (cámara libre) con F1 ou Select/View: WASD + rato, Q/E e Shift; no mando, sticks e gatillos. Pausa as xeringas e o tempo.
+- [x] Controis táctiles para Android / móbil no arcade (`ControisTactilesXeringas.cs` + integración en `BrazoXeringas`, `XogoXeringas`, `HUDXeringas`, `PausaXeringas`, `TeclasInicioXeringas`, `ArcadeXeringas` e `RepeticionXeringas`): orientación horizontal forzada, multitouch por `touchId` (arrastre esquerda para mover + botóns PILLAR / LANZAR + PAUSA), tarxeta táctil de inicio, pausa táctil e pantallas de arcade/iniciais táctiles; sen cambios en PC.
 
 ### Pendente
 - [x] Referencias (foto de Maps, maqueta e maqueta anotada) copiadas a `ASSETS/IMG/xeringas/referencia/`.
@@ -169,6 +170,8 @@ Escena reconstruíble con `Tools/Xeringas/Construir escena` (`Assets/Editor/Xeri
 - [ ] Usar pooling en los generadores de la playa. `ObjectPool` ya se usa en los generadores de Calle, pero no en `GeneradorAlrededorJugador` ni en `GeneradorAmeixas`. (RESUMEN «Áreas de mejora» 3)
 - [ ] Multijugador cooperativo para recoger almejas. (RESUMEN «Posibles extensiones»; README guía, opcional)
 - [x] Panel de depuración reutilizable en cualquier escena (`Assets/Scripts/Depuracion/PanelDepuracion.cs`): se autoinstala, apagado al arrancar, F3 o R3 (pulsar stick derecho) lo muestran/ocultan; gráfica de ms/frame con línea de 16,7 ms, FPS actual/mín/medio y latencia entrada→movimiento del objetivo (Xogador/Brazo en Xeringas). Solo en Editor y Development Build (o con PANEL_DEPURACION). `LatProbe.cs` se deja como estaba.
+
+- [ ] Modo de ejecución de NPCs basado en datos: definir su comportamiento mediante archivos estructurados de funcionamiento (en lugar de lógica fija en scripts).
 
 ## Build/Entrega
 

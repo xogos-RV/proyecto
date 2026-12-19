@@ -11,7 +11,9 @@ public enum SomXer
     Disparo, Disparos, Vitoria, Derrota,
     Moedas, Billetes,
     ArcadeMoeda, ArcadeMover, ArcadeConfirmar, ArcadeGameOver,
-    Ambiente
+    Ambiente,
+    BotellaChan, BotellaCamello, HachaChan, HachaCamello,
+    GemidoCamello, GemidoXogador
 }
 
 // Táboa de sons: clips (variantes), volume e pitch por evento. Créase / actualízase co constructor

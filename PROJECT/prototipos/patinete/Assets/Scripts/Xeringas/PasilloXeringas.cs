@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 // Xeometría xogable do corredor das xeringas (Xeringas): por onde pode ir o xogador, onde está o chan
 // (os tres chanzos da dereita ao fondo) e onde está a META (a luz da rúa ao fondo á esquerda).
@@ -42,6 +42,69 @@ public class PasilloXeringas : MonoBehaviour
     [Tooltip("...e está á esquerda desta X")]
     public float metaXMax = 0f;
     public Transform marcaMeta;
+
+    // Corredor con 5 columnas visibles cada 8 m de principio a fin, 1,5 veces máis grosas:
+    // 0,45 (fachada), 8 (a redonda), 16, 24 e 32 (sobre o murete). As de recheo ocúltanse.
+    private const float EscalaGrosor = 1.5f;
+    private static readonly string[] ColumnasOcultas = {
+        "Columnas_Centrais_Columna_Cadrada_2", "Columnas_Centrais_Columna_Cadrada_3",
+        "Murete_Central_Columna_5", "Murete_Central_Columna_7"
+    };
+    private static readonly string[] ColumnasVisibles = {
+        "Columna_Central_Columna", "Columnas_Centrais_Columna_Redonda",
+        "Murete_Central_Columna_4", "Murete_Central_Columna_6", "Murete_Central_Columna_8"
+    };
+    private const float ZRedonda = 8f;
+
+    private void Awake()
+    {
+        foreach (string n in ColumnasOcultas)
+        {
+            GameObject g = GameObject.Find(n);
+            if (g != null) g.SetActive(false);
+        }
+        foreach (string n in ColumnasVisibles)
+        {
+            GameObject g = GameObject.Find(n);
+            if (g == null) continue;
+            Transform tr = g.transform;
+            if (n == "Columnas_Centrais_Columna_Redonda")
+            {
+                Vector3 p = tr.position; p.z = ZRedonda; tr.position = p;
+            }
+            Vector3 s = tr.localScale;
+            tr.localScale = new Vector3(s.x * EscalaGrosor, s.y, s.z * EscalaGrosor);
+        }
+
+        // colisións: murete do fondo + as 4 columnas exentas (a redonda en z = 8), 1,5 veces máis grosas
+        var lista = new System.Collections.Generic.List<Obstaculo>();
+        Obstaculo? redonda = null;
+        foreach (Obstaculo o in obstaculos)
+        {
+            if (o.medioZ > 1.5f) { lista.Add(o); continue; }
+            if (Mathf.Abs(o.z - 4f) < 0.05f) { redonda = o; continue; }
+            if (Mathf.Abs(o.z - 0.45f) < 0.05f || Mathf.Abs(o.z - 16f) < 0.05f || Mathf.Abs(o.z - 24f) < 0.05f)
+                lista.Add(Engrosar(o));
+        }
+        if (redonda.HasValue) { Obstaculo r = redonda.Value; r.z = ZRedonda; lista.Add(Engrosar(r)); }
+        obstaculos = lista.ToArray();
+    }
+
+    private static Obstaculo Engrosar(Obstaculo o)
+    {
+        o.medioX *= EscalaGrosor;
+        o.medioZ *= EscalaGrosor;
+        return o;
+    }
+
+    // Só o brazo (para o movemento lateral: a cámara non debe impedir cruzar o corredor)
+    public bool BloqueaBrazo(float x, float z)
+    {
+        for (int i = 0; i < obstaculos.Length; i++)
+            if (Dentro(obstaculos[i], x, z, marxeBrazo)) return true;
+        if (x > metaXMax && z > zMaxDereita) return true;
+        return false;
+    }
 
     // ¿O brazo en (x, z) choca con algo (el ou a cámara que vai detrás)?
     public bool Bloquea(float x, float z)

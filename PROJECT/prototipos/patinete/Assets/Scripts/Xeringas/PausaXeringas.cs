@@ -1,4 +1,4 @@
-﻿using TMPro;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -26,6 +26,7 @@ public class PausaXeringas : MonoBehaviour
     private GameObject panel;
     private BrazoXeringas brazoPausado;
     private GameObject capaOculta;
+    private RectTransform btnContinuarTactil, btnSairTactil, btnSairXogoTactil;
 
     private void Awake() { Instance = this; }
 
@@ -43,13 +44,19 @@ public class PausaXeringas : MonoBehaviour
         XogoXeringas xogo = XogoXeringas.Instance;
         if (pausado)
         {
+            if (ControisTactilesXeringas.Activo)
+            {
+                if (ControisTactilesXeringas.TocouRect(btnContinuarTactil)) { Continuar(); return; }
+                if (ControisTactilesXeringas.TocouRect(btnSairTactil)) { Sair(); return; }
+                if (ControisTactilesXeringas.TocouRect(btnSairXogoTactil)) { SairDoXogo.Sair(); return; }
+            }
             if (PulsouPausa() || PulsouContinuar()) Continuar();
             else if (PulsouSair()) Sair();
             else if (PulsouSairDoXogo()) SairDoXogo.Sair();
             return;
         }
         if (xogo == null || xogo.Rematado || xogo.PausaPercorrido || RepeticionXeringas.EnRepeticion || ArcadeXeringas.DemoArcade) return;
-        if (PulsouPausa()) Pausar();
+        if (PulsouPausa() || ControisTactilesXeringas.PausaPulsada) Pausar();
     }
 
     public void Pausar()
@@ -167,6 +174,13 @@ public class PausaXeringas : MonoBehaviour
         t.outlineWidth = 0.2f; t.outlineColor = new Color32(0, 0, 0, 255);
 
         bool arcade = ArcadeXeringas.PartidaArcade;
+        if (ControisTactilesXeringas.Activo)
+        {
+            btnContinuarTactil = BotonPausaTactil(fTexto, "BtnContinuar", "CONTINUAR", new Color(0.24f, 0.74f, 0.34f, 0.92f), new Color(0.04f, 0.04f, 0.04f), 80f);
+            btnSairTactil = BotonPausaTactil(fTexto, "BtnSairTitulo", arcade ? "SAÍR AO TÍTULO" : "SAÍR AO MENÚ", new Color(0.24f, 0.25f, 0.30f, 0.92f), corTexto, -60f);
+            btnSairXogoTactil = BotonPausaTactil(fTexto, "BtnSairXogo", "SAÍR DO XOGO", new Color(0.72f, 0.16f, 0.14f, 0.92f), Color.white, -200f);
+            return;
+        }
         string[] filas = Lenda(arcade).Split('\n');
         float y1 = 0.66f, alto = 0.075f;
         for (int i = 0; i < filas.Length; i++)
@@ -205,6 +219,15 @@ public class PausaXeringas : MonoBehaviour
         t.textWrappingMode = TextWrappingModes.NoWrap;
         RectTransform rt = t.rectTransform;
         rt.anchorMin = new Vector2(x0, y0); rt.anchorMax = new Vector2(x1, y1); rt.offsetMin = rt.offsetMax = Vector2.zero;
+    }
+
+    private RectTransform BotonPausaTactil(TMP_FontAsset f, string nome, string txt, Color corFondo, Color corTxt, float y)
+    {
+        RectTransform rt = ControisTactilesXeringas.CrearBotonUI(panel.transform, nome, txt, f, corFondo, corTxt, 44f, out _, out _);
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(560f, 108f);
+        rt.anchoredPosition = new Vector2(0f, y);
+        return rt;
     }
 
     // Probas (Pipeline)

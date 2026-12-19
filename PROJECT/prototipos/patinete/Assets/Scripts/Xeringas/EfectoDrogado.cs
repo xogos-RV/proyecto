@@ -44,6 +44,12 @@ public class EfectoDrogado : MonoBehaviour
     [Tooltip("Alfa do destello inicial e segundos que dura")]
     [Range(0f, 1f)] public float destelloAlfa = 0.9f;
     public float destelloDuracion = 0.5f;
+    [Header("Resplandor transitorio (milisegundos)")]
+    [Tooltip("Forza un flash curto en milisegundos ao recibir un picotazo")]
+    public bool resplandorTransitorio = true;
+    [Min(0f)] public float duracionResplandorRapido = 0.03f;
+    [Min(0.01f)] public float retornoResplandorRapido = 0.11f;
+    [Min(0.01f)] public float destelloDuracionRapido = 0.10f;
 
     [Header("Nivel (picotazos acumulados, sen tope)")]
     [Tooltip("Nivel actual: 1 por picotazo")]
@@ -58,6 +64,16 @@ public class EfectoDrogado : MonoBehaviour
     [Range(0f, 0.5f)] public float recuperacionPorSegundo = 0.02f;
     [Tooltip("Rapidez coa que o efecto visible alcanza a intensidade")]
     public float suavizado = 2.5f;
+
+    [Header("Colocón rápido (3 picotazos mortais)")]
+    [Tooltip("Sobrescribe os valores da escena para que suba rápido, baixe a 0 e 3 seguidos sexan mortais")]
+    public bool usarColoconRapido = true;
+    [Min(1f)] public float golpesMortal = 3f;
+    [Min(0.1f)] public float danoPicotazoColocon = 1.08f;
+    [Range(0f, 1f)] public float subidaPorPicotazoRapido = 0.36f;
+    [Min(0f)] public float recuperacionRapida = 0.25f;
+    [Min(0.1f)] public float suavizadoSubida = 9f;
+    [Min(0.1f)] public float suavizadoBajada = 3.5f;
 
     [Header("Desenfoque (Depth of Field)")]
     [Tooltip("Inicio do desenfoque (m) con intensidade 1")]
@@ -93,11 +109,16 @@ public class EfectoDrogado : MonoBehaviour
     [Tooltip("Respiración do FOV (graos) con intensidade 1")]
     public float fovOscilacion = 1.5f;
 
+    private float TopeGolpes => usarColoconRapido ? golpesMortal : golpesParaNegro;
+    private float SubidaActual => usarColoconRapido ? subidaPorPicotazoRapido : subidaPorPicotazo;
+    private float RecuperacionActual => usarColoconRapido ? recuperacionRapida : recuperacionPorSegundo;
+
     public float Mostrada => mostrada;
+    public float NivelColocon01 => TopeGolpes > 0f ? Mathf.Clamp01(mostrada / TopeGolpes) : 0f;
     // Intensidade dos efectos (0-1) e fundido a negro (0-1) segundo o nivel mostrado
-    public float Intensidade => Mathf.Clamp01(mostrada * subidaPorPicotazo);
-    public float Negro => Mathf.Pow(Mathf.Clamp01(mostrada / golpesParaNegro), expoñenteNegro);
-    public bool NegroTotal => nivel >= golpesParaNegro && Negro >= 0.995f && PesoResplandor <= 0f;
+    public float Intensidade => Mathf.Clamp01(mostrada * SubidaActual);
+    public float Negro => Mathf.Pow(Mathf.Clamp01(mostrada / Mathf.Max(0.1f, TopeGolpes)), expoñenteNegro);
+    public bool NegroTotal => nivel >= TopeGolpes && Negro >= 0.995f && PesoResplandor <= 0f;
     public float Roll { get; private set; }
     public float FovExtra { get; private set; }
 
@@ -113,14 +134,19 @@ public class EfectoDrogado : MonoBehaviour
     private float tResplandor = -1f;
     private float tDestello = -1f;
 
-    // Peso do resplandor: 1 durante "duracionResplandor" e despois baixa ata 0 en "retornoResplandor"
+    private float DurResplandor => resplandorTransitorio ? duracionResplandorRapido : duracionResplandor;
+    private float RetResplandor => resplandorTransitorio ? retornoResplandorRapido : retornoResplandor;
+    private float DurDestello => resplandorTransitorio ? destelloDuracionRapido : destelloDuracion;
+
+    // Peso do resplandor: 1 durante DurResplandor e baixa a 0 en RetResplandor
     public float PesoResplandor
     {
         get
         {
             if (tResplandor < 0f) return 0f;
-            if (tResplandor <= duracionResplandor) return 1f;
-            float k = 1f - Mathf.Clamp01((tResplandor - duracionResplandor) / retornoResplandor);
+            float dur = DurResplandor;
+            if (tResplandor <= dur) return 1f;
+            float k = 1f - Mathf.Clamp01((tResplandor - dur) / Mathf.Max(0.01f, RetResplandor));
             return k * k * (3f - 2f * k);
         }
     }
@@ -169,7 +195,7 @@ public class EfectoDrogado : MonoBehaviour
 
     public void Picotazo(bool resplandor = false)
     {
-        nivel += 1f;
+        nivel += usarColoconRapido ? danoPicotazoColocon : 1f;
         pulso = 1f;
         if (resplandor)
         {
@@ -187,12 +213,15 @@ public class EfectoDrogado : MonoBehaviour
     private void LateUpdate()
     {
         XogoXeringas xogo = XogoXeringas.Instance;
-        if (xogo != null && xogo.Xogando && recuperacionPorSegundo > 0f && nivel < golpesParaNegro)
+        float tope = TopeGolpes;
+        float rec = RecuperacionActual;
+        if (xogo != null && xogo.Xogando && rec > 0f && nivel < tope)
         {
-            nivel = Mathf.Max(0f, nivel - recuperacionPorSegundo * Time.deltaTime);
+            nivel = Mathf.Max(0f, nivel - rec * Time.deltaTime);
         }
         pulso = Mathf.Max(0f, pulso - Time.deltaTime * 2f);
-        mostrada = Mathf.Lerp(mostrada, nivel, 1f - Mathf.Exp(-suavizado * Time.deltaTime));
+        float velSuav = usarColoconRapido ? (nivel > mostrada ? suavizadoSubida : suavizadoBajada) : suavizado;
+        mostrada = Mathf.Lerp(mostrada, nivel, 1f - Mathf.Exp(-velSuav * Time.deltaTime));
         if (Mathf.Abs(mostrada - nivel) < 0.002f) mostrada = nivel;
         float k = Intensidade;
         SonsXeringas.Drogado(apagado ? 0f : k, xogo != null && xogo.Xogando);
@@ -202,12 +231,12 @@ public class EfectoDrogado : MonoBehaviour
         if (tResplandor >= 0f && corre)
         {
             tResplandor += Time.deltaTime;
-            if (tResplandor > duracionResplandor + retornoResplandor) tResplandor = -1f;
+            if (tResplandor > DurResplandor + RetResplandor) tResplandor = -1f;
         }
         if (tDestello >= 0f)
         {
             tDestello += Time.deltaTime;
-            if (tDestello > destelloDuracion) tDestello = -1f;
+            if (tDestello > DurDestello) tDestello = -1f;
         }
         float w = apagado ? 0f : PesoResplandor * intensidadeResplandor;
         float n = apagado ? 0f : Negro;
@@ -224,7 +253,7 @@ public class EfectoDrogado : MonoBehaviour
         }
         if (destello != null)
         {
-            float d = tDestello >= 0f && !apagado ? 1f - tDestello / Mathf.Max(0.01f, destelloDuracion) : 0f;
+            float d = tDestello >= 0f && !apagado ? 1f - tDestello / Mathf.Max(0.01f, DurDestello) : 0f;
             Color c = corResplandor;
             c.a = destelloAlfa * d * d;
             destello.enabled = c.a > 0.001f;

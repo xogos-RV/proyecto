@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 // Billetes que saen disparados do camello ao durmilo (estilo recreativa). Caen ao chan e cóllense
@@ -16,6 +16,8 @@ public class BilletesXeringas : MonoBehaviour
     [Min(0)] public int billetesPorCamello = 6;
     [Tooltip("Céntimos que vale cada billete (500 = 5 €)")]
     [Min(1)] public int valorBilleteCents = 500;
+    [Tooltip("Valores (céntimos) dos billetes que solta cada camello: 100, 50, 20, 10, 5 e 5 € (190 € en total). Baleiro = 'billetesPorCamello' billetes de 'valorBilleteCents'")]
+    public int[] valoresBilletesCents = { 10000, 5000, 2000, 1000, 500, 500 };
 
     [Header("Disparo")]
     [Tooltip("Altura sobre os pés do camello desde onde saen")]
@@ -44,12 +46,20 @@ public class BilletesXeringas : MonoBehaviour
     [Header("Aspecto")]
     public Vector3 tamano = new Vector3(0.28f, 0.012f, 0.14f);
     public Color corBillete = new Color(0.45f, 0.72f, 0.38f);
+    [Tooltip("Cores por valor (100 € amarelo, 50 € laranxa, 20 € azul claro, 10 € vermello; o de 5 € usa 'corBillete')")]
+    public Color cor100 = new Color(0.93f, 0.80f, 0.25f);
+    public Color cor50 = new Color(0.95f, 0.55f, 0.15f);
+    public Color cor20 = new Color(0.45f, 0.70f, 0.95f);
+    public Color cor10 = new Color(0.85f, 0.20f, 0.20f);
 
-    private class Billete { public Transform t; public Vector3 v; public Vector3 xiro; public bool noChan; public bool tenDestino; public float destino; public float tChan; }
+    private class Billete { public Transform t; public Vector3 v; public Vector3 xiro; public bool noChan; public bool tenDestino; public float destino; public float tChan; public int valor; public MeshRenderer mr; }
+    private class PatineteSolto { public Transform t; public Transform modeloOrixinal; public Vector3 v; public Vector3 xiro; public bool noChan; public bool tenDestino; public float destino; public float tChan; }
     private readonly List<Billete> activos = new List<Billete>();
+    private readonly List<PatineteSolto> patinetesActivos = new List<PatineteSolto>();
     private readonly Stack<Transform> libres = new Stack<Transform>();
     private Mesh malla;
     private Material material;
+    private readonly Dictionary<int, Material> materiaisPorValor = new Dictionary<int, Material>();
     private AudioSource son;
     private AudioClip clipMoedas;
     private readonly RaycastHit[] hits = new RaycastHit[8];
@@ -66,25 +76,33 @@ public class BilletesXeringas : MonoBehaviour
         son.playOnAwake = false; son.spatialBlend = 0f; son.volume = volumeSon;
     }
 
-    private void OnDestroy() { if (Instance == this) Instance = null; }
+    private void OnDestroy()
+    {
+        for (int i = 0; i < patinetesActivos.Count; i++)
+            if (patinetesActivos[i].t != null) Destroy(patinetesActivos[i].t.gameObject);
+        patinetesActivos.Clear();
+        if (Instance == this) Instance = null;
+    }
 
     // Chamado por XogoXeringas cando se durme un camello
     public void Soltar(CamelloXeringas c, int indice)
     {
-        if (c == null || billetesPorCamello <= 0) return;
+        int[] valores = valoresBilletesCents != null && valoresBilletesCents.Length > 0 ? valoresBilletesCents : null;
+        int total = valores != null ? valores.Length : billetesPorCamello;
+        if (c == null || total <= 0) return;
         Preparar();
         float b0y;
-        System.Random rnd = new System.Random(7919 * (indice + 1) + 104729);
+        int semente = System.Environment.TickCount ^ (indice * 7919) ^ (Soltados * 3571) ^ GetInstanceID();
+        System.Random rnd = new System.Random(semente);
         Vector3 orixe = c.transform.position + Vector3.up * alturaSaida;
         float chanSaida = c.transform.position.y;
-        // v20: unha franxa do ancho por billete, en orde barallada (sen repetir franxas)
-        int[] orde = new int[Mathf.Max(1, billetesPorCamello)];
-        for (int k = 0; k < orde.Length; k++) orde[k] = k;
-        for (int k = orde.Length - 1; k > 0; k--) { int j = rnd.Next(k + 1); int tmp = orde[k]; orde[k] = orde[j]; orde[j] = tmp; }
-        for (int i = 0; i < billetesPorCamello; i++)
+        for (int i = 0; i < total; i++)
         {
             Transform t = libres.Count > 0 ? libres.Pop() : NovoBillete();
             t.gameObject.SetActive(true);
+            int valor = valores != null ? Mathf.Max(1, valores[i]) : valorBilleteCents;
+            MeshRenderer mrB = t.GetComponent<MeshRenderer>();
+            if (mrB != null) mrB.sharedMaterial = MaterialDe(valor);
             t.position = orixe + new Vector3(R(rnd, -0.15f, 0.15f), R(rnd, -0.1f, 0.1f), R(rnd, -0.15f, 0.15f));
             t.rotation = Quaternion.Euler(R(rnd, 0f, 360f), R(rnd, 0f, 360f), R(rnd, 0f, 360f));
             float vx = R(rnd, -velocidadeLateral, velocidadeLateral);
@@ -93,12 +111,10 @@ public class BilletesXeringas : MonoBehaviour
             b0y = R(rnd, velocidadeSubida.x, velocidadeSubida.y);
             if (esparexerTodoOAncho)
             {
-                // cada billete vai a unha franxa distinta do ancho: mestúranse as franxas e engádese algo de azar
+                // cada billete colle unha X aleatoria independente en todo o ancho xogable
                 float lim = LimiteX() - 0.2f;
-                int n = billetesPorCamello;
-                int franxa = orde[i];
-                float ancho = 2f * lim / Mathf.Max(1, n - 1); // v20: as franxas extremas chegan aos bordos
-                destino = Mathf.Clamp(-lim + franxa * ancho + (R(rnd, 0.15f, 0.85f) - 0.5f) * ancho * 0.6f, -lim, lim);
+                destino = R(rnd, -lim, lim);
+                b0y *= R(rnd, 0.88f, 1.15f);
                 // co freado no aire, a distancia percorrida é vx * (1 - e^(-k T)) / k
                 float k = Mathf.Max(0.01f, freadoAire);
                 // v20: tempo de voo real (subida + caída planeando ata o chan), non estimado
@@ -114,11 +130,44 @@ public class BilletesXeringas : MonoBehaviour
                 t = t,
                 v = new Vector3(vx, b0y, -R(rnd, velocidadeCaraXogador.x, velocidadeCaraXogador.y)),
                 xiro = new Vector3(R(rnd, -540f, 540f), R(rnd, -360f, 360f), R(rnd, -540f, 540f)),
-                tenDestino = tenDestino, destino = destino
+                tenDestino = tenDestino, destino = destino,
+                valor = valor, mr = mrB
             };
             activos.Add(b);
             Soltados++;
         }
+        SoltarPatinete(c, rnd, chanSaida);
+    }
+
+    // Solta o patinete do camello caído coa mesma mecánica de voo e recollida automática que os billetes
+    private void SoltarPatinete(CamelloXeringas c, System.Random rnd, float chanSaida)
+    {
+        if (c == null || c.patinete == null) return;
+        Vector3 posSaida = c.patinete.position + Vector3.up * 0.25f;
+        Quaternion rotSaida = c.patinete.rotation;
+        c.patinete.gameObject.SetActive(false);
+        GameObject copia = Instantiate(c.patinete.gameObject, posSaida, rotSaida);
+        copia.name = "PatineteRecollible_" + c.name;
+        copia.SetActive(true);
+        foreach (Collider col in copia.GetComponentsInChildren<Collider>(true)) Destroy(col);
+        float lim = LimiteX() - 0.35f;
+        float destino = Mathf.Clamp(posSaida.x + R(rnd, -1.6f, 1.6f), -lim, lim);
+        float vy0 = R(rnd, velocidadeSubida.x * 0.85f, velocidadeSubida.y * 0.95f);
+        float k = Mathf.Max(0.01f, freadoAire);
+        float T = TempoVoo(vy0, Mathf.Max(0.25f, posSaida.y - chanSaida));
+        if (T <= 0f) T = tempoVooEstimado;
+        float factor = (1f - Mathf.Exp(-k * T)) / k;
+        float vx = (destino - posSaida.x) / Mathf.Max(0.1f, factor);
+        float vz = -R(rnd, velocidadeCaraXogador.x * 0.85f, velocidadeCaraXogador.y * 0.95f);
+        patinetesActivos.Add(new PatineteSolto
+        {
+            t = copia.transform,
+            modeloOrixinal = c.patinete,
+            v = new Vector3(vx, vy0, vz),
+            xiro = new Vector3(R(rnd, -320f, 320f), R(rnd, -240f, 240f), R(rnd, -260f, 260f)),
+            tenDestino = true,
+            destino = destino
+        });
     }
 
     private float LimiteX()
@@ -147,7 +196,7 @@ public class BilletesXeringas : MonoBehaviour
     private void Update()
     {
         XogoXeringas xogo = XogoXeringas.Instance;
-        if (xogo == null || activos.Count == 0) return;
+        if (xogo == null || (activos.Count == 0 && patinetesActivos.Count == 0)) return;
         if (!xogo.Xogando && !xogo.Rematado) return; // cámara libre (a pausa xa pon timeScale = 0)
         float dt = Time.deltaTime;
         if (dt <= 0f) return;
@@ -193,6 +242,56 @@ public class BilletesXeringas : MonoBehaviour
                 if (dx * dx + dz * dz <= radioRecoller * radioRecoller) Recoller(i, xogo);
             }
         }
+        ActualizarPatinetes(xogo, br, limX, dt);
+    }
+
+    private void ActualizarPatinetes(XogoXeringas xogo, BrazoXeringas br, float limX, float dt)
+    {
+        float rRec = Mathf.Max(radioRecoller, 1.05f);
+        for (int i = patinetesActivos.Count - 1; i >= 0; i--)
+        {
+            PatineteSolto ps = patinetesActivos[i];
+            if (ps.t == null) { patinetesActivos.RemoveAt(i); continue; }
+            Vector3 p = ps.t.position;
+            if (!ps.noChan)
+            {
+                ps.v.y = Mathf.Max(ps.v.y - gravidade * dt, -caidaMaxima);
+                float fr = Mathf.Exp(-freadoAire * dt);
+                ps.v.x *= fr; ps.v.z *= fr;
+                Vector3 np = p + ps.v * dt;
+                np.x = Mathf.Clamp(np.x, -limX, limX);
+                if (ps.v.y < 0f && Chan(np, out float yc) && np.y <= yc + 0.05f)
+                {
+                    np.y = yc + 0.05f;
+                    ps.noChan = true;
+                    ps.tChan = 0f;
+                    ps.t.rotation = Quaternion.Euler(0f, ps.t.eulerAngles.y, 18f);
+                }
+                else ps.t.Rotate(ps.xiro * dt, Space.Self);
+                ps.t.position = p = np;
+            }
+            else if (ps.tenDestino)
+            {
+                ps.tChan += dt;
+                float d = ps.destino - p.x;
+                if (ps.tChan < 0.9f && Mathf.Abs(d) > 0.02f)
+                {
+                    float paso = Mathf.Clamp(d, -3.5f * dt, 3.5f * dt);
+                    p.x = Mathf.Clamp(p.x + paso, -limX, limX);
+                    ps.t.position = p;
+                }
+            }
+            if (br != null && xogo.Xogando)
+            {
+                float dx = p.x - br.X, dz = p.z - br.Z;
+                if (dx * dx + dz * dz <= rRec * rRec)
+                {
+                    patinetesActivos.RemoveAt(i);
+                    ProxectilCamello.CrearPatineteRecollido(br, ps.modeloOrixinal);
+                    Destroy(ps.t.gameObject);
+                }
+            }
+        }
     }
 
     // Altura do chan baixo (x, z): raio cara abaixo ignorando camellos e triggers
@@ -220,8 +319,9 @@ public class BilletesXeringas : MonoBehaviour
         b.t.gameObject.SetActive(false);
         libres.Push(b.t);
         Recollidos++;
-        ProgressService.AddMoneyCents(valorBilleteCents);
-        if (xogo.hud != null) xogo.hud.PopupCartos(p + Vector3.up * 0.5f, valorBilleteCents);
+        int valor = b.valor > 0 ? b.valor : valorBilleteCents;
+        ProgressService.AddMoneyCents(valor);
+        if (xogo.hud != null) xogo.hud.PopupCartos(p + Vector3.up * 0.5f, valor);
         if (clipMoedas != null && son != null && !RepeticionXeringas.EnRepeticion) son.PlayOneShot(clipMoedas, volumeSon);
     }
 
@@ -309,12 +409,41 @@ public class BilletesXeringas : MonoBehaviour
         return m;
     }
 
-    // Textura procedural 64x32: fondo verde, marxe clara e círculo central
-    private Texture2D TexturaBillete()
+    // Material (e textura) por valor do billete; o de 5 € é o material orixinal
+    private Material MaterialDe(int cents)
+    {
+        if (cents == valorBilleteCents || cents == 500) return material;
+        Material m;
+        if (materiaisPorValor.TryGetValue(cents, out m) && m != null) return m;
+        m = new Material(material) { name = "Billete_" + (cents / 100) };
+        Texture2D tx = TexturaBillete(CorDe(cents), cents / 100);
+        if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tx);
+        if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tx);
+        materiaisPorValor[cents] = m;
+        return m;
+    }
+
+    private Color CorDe(int cents)
+    {
+        switch (cents)
+        {
+            case 10000: return cor100;
+            case 5000: return cor50;
+            case 2000: return cor20;
+            case 1000: return cor10;
+            default: return corBillete;
+        }
+    }
+
+    // Textura procedural 64x32: fondo verde, marxe clara e círculo central (billete de 5 €)
+    private Texture2D TexturaBillete() { return TexturaBillete(corBillete, 0); }
+
+    // 'cifra' > 0: debúxase o valor (p. ex. "100") no centro en lugar do círculo
+    private Texture2D TexturaBillete(Color corBase, int cifra)
     {
         const int W = 64, H = 32;
         Texture2D t = new Texture2D(W, H, TextureFormat.RGBA32, false) { name = "Billete_Xeringas", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-        Color fondo = corBillete, marxe = Color.Lerp(corBillete, Color.white, 0.55f), escuro = corBillete * 0.55f;
+        Color fondo = corBase, marxe = Color.Lerp(corBase, Color.white, 0.55f), escuro = corBase * 0.55f;
         escuro.a = 1f;
         for (int y = 0; y < H; y++)
             for (int x = 0; x < W; x++)
@@ -322,14 +451,37 @@ public class BilletesXeringas : MonoBehaviour
                 Color c = fondo;
                 if (x < 3 || y < 3 || x >= W - 3 || y >= H - 3) c = marxe;
                 else if (x < 5 || y < 5 || x >= W - 5 || y >= H - 5) c = escuro;
-                float dx = (x - W * 0.5f) / 9f, dy = (y - H * 0.5f) / 9f;
-                float d = dx * dx + dy * dy;
-                if (d < 1f && d > 0.55f) c = escuro;
-                else if (d <= 0.55f) c = marxe;
+                if (cifra <= 0)
+                {
+                    float dx = (x - W * 0.5f) / 9f, dy = (y - H * 0.5f) / 9f;
+                    float d = dx * dx + dy * dy;
+                    if (d < 1f && d > 0.55f) c = escuro;
+                    else if (d <= 0.55f) c = marxe;
+                }
+                else if (PuntoCifra(cifra, x, y, W, H)) c = escuro;
                 if ((x == 12 || x == W - 13) && y > 8 && y < H - 8) c = escuro;
                 t.SetPixel(x, y, c);
             }
         t.Apply(false, true);
         return t;
+    }
+
+    // Cifras 3x5 (bits, fila superior primeiro) para o valor impreso no billete
+    private static readonly string[] DIXITOS = { "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
+        "111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111" };
+
+    private static bool PuntoCifra(int cifra, int x, int y, int W, int H)
+    {
+        string s = cifra.ToString();
+        const int esc = 2, ancho = 3 * esc, alto = 5 * esc, oco = 2;
+        int total = s.Length * ancho + (s.Length - 1) * oco;
+        int x0 = (W - total) / 2, y0 = (H - alto) / 2;
+        int px = x - x0, py = y - y0;
+        if (px < 0 || py < 0 || py >= alto) return false;
+        int paso = ancho + oco;
+        int k = px / paso, dentro = px % paso;
+        if (k >= s.Length || dentro >= ancho) return false;
+        int col = dentro / esc, fila = py / esc;
+        return DIXITOS[s[k] - '0'][fila * 3 + col] == '1';
     }
 }

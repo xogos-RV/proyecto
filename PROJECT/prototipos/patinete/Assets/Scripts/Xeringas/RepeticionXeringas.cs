@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using TMPro;
@@ -228,10 +228,12 @@ public class RepeticionXeringas : MonoBehaviour
 
     private static bool CalquerBotón()
     {
+        if (ControisTactilesXeringas.Activo && ControisTactilesXeringas.TocouPantalla()) return true;
         Keyboard k = Keyboard.current;
         if (k != null && k.anyKey.wasPressedThisFrame) return true;
         Mouse m = Mouse.current;
-        if (m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)) return true;
+        if (m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)
+            && !BotonMuteXeringas.PuntoSobreBoton(m.position.ReadValue())) return true;
         foreach (Gamepad g in Gamepad.all)
         {
             if (g.buttonSouth.wasPressedThisFrame || g.buttonEast.wasPressedThisFrame || g.buttonWest.wasPressedThisFrame || g.buttonNorth.wasPressedThisFrame

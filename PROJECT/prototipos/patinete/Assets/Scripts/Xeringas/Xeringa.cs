@@ -251,7 +251,7 @@ public class Xeringa : MonoBehaviour
         CamelloXeringas c = CamelloXeringas.Tocado(p0, p1);
         if (c != null)
         {
-            c.Durmir();
+            c.RecibirPicotazo(1f);
             SonsXeringas.Tocar(SomXer.ImpactoCarne);
             if (rastro != null) rastro.emitting = false;
             transform.SetParent(c.transform, true); // queda cravada no camello

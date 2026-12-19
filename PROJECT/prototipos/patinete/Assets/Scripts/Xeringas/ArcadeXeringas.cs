@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using TMPro;
@@ -10,7 +10,7 @@ using UnityEngine.UI;
 // MODO ARCADE de Xeringas (primeiro produto, estilo recreativa). Escena lixeira ArcadeXeringas:
 // TÍTULO (PULSA START / ENTER) -> inactividade: DEMO (mellor repetición) -> RÉCORDS -> TÍTULO.
 // START -> INTRO (cartelas saltables) -> partida de Xeringas -> FINAL (cartela + puntuación)
-// -> INICIAIS (sempre: se non entra no top 10 vese igual pero non se garda) -> GAME OVER (récords) -> TÍTULO.
+// -> INICIAIS (só se gañas con puntos > 0) -> GAME OVER (récords) -> TÍTULO.
 // Cada partida empeza en 0 € (dineiroInicialCents) e ao morir vólvese a empezar de cero.
 // Pausa na partida: Start / Esc / P (PausaXeringas). Demo: só repeticións arcade (repeticions_arcade).
 // Non garda progreso da historia (progress.json): o diñeiro da partida arcade apártase e restáurase.
@@ -68,7 +68,7 @@ public class ArcadeXeringas : MonoBehaviour
     [Tooltip("Diñeiro (céntimos) co que empeza cada partida arcade (0 = empezar de cero)")]
     public int dineiroInicialCents = 0;
 
-    [Header("Puntuación = max(0, diñeiro final en céntimos) + bonus")]
+    [Header("Puntuación = diñeiro final en céntimos (pode ser negativo: fiado) + chutas * bonusChuta")]
     public int bonusVitoria = 5000;
     [Tooltip("Por camello durmido")]
     public int bonusCamello = 1000;
@@ -80,7 +80,7 @@ public class ArcadeXeringas : MonoBehaviour
     [Min(1)] public int maxRecords = 10;
 
     [Header("Textos")]
-    public string titulo = "A CABALO DA NAVALLA";
+    public string titulo = "NON ME XIRINGUES";
     public string pulsaStart = "PULSA START / ENTER";
     [TextArea(2, 5)] public string[] intro = {
         "Sobrevives na vila como mariscador furtivo.\nSempre lle falta pasta e sempre lle sobran problemas.",
@@ -89,7 +89,7 @@ public class ArcadeXeringas : MonoBehaviour
     };
     [TextArea(2, 4)] public string finalVitoria = "Chegas á luz con cartos no peto.\nPor hoxe abonda... pero mañá todo volverá ao comezo.";
     [TextArea(2, 4)] public string finalSenCartos = "Chegas á rúa co peto baleiro.\nO fiado medra e a roda volve xirar.";
-    [TextArea(2, 4)] public string finalDisparo = "Os camellos cobraron o seu á súa maneira.\nNa vila ninguén pregunta.";
+    [TextArea(2, 4)] public string finalDisparo = "";
     [TextArea(2, 4)] public string finalDesmaio = "Tanto picotazo apagou a luz.\nEspertas onde empezaches: o ciclo de sempre.";
 
     [Header("Cores")]
@@ -130,6 +130,12 @@ public class ArcadeXeringas : MonoBehaviour
     private float stickPrevY, stickPrevX;
     private bool pendenteC; // tecleouse C e pode vir H
     private string letraTecleada; // letra tecleada (1 carácter) pendente de aplicar
+    // Controis táctiles (só en móbil)
+    private RectTransform safeAreaTactil;
+    private RectTransform rtBtnSairTactil, rtBtnSaltarTactil;
+    private GameObject panelIniciaisTactil;
+    private RectTransform rtBtnArribaTactil, rtBtnAbaixoTactil, rtBtnVolverTactil, rtBtnSeguinteTactil;
+    private TextMeshProUGUI txtBtnSeguinteTactil;
 
     private void Awake()
     {
@@ -168,7 +174,7 @@ public class ArcadeXeringas : MonoBehaviour
         inactivo = 0f;
         if (e == Estado.Intro) SonsXeringas.Tocar(SomXer.ArcadeMoeda);
         if (e == Estado.GameOver) SonsXeringas.Tocar(SomXer.ArcadeGameOver);
-        if (e == Estado.Intro) { introIdx = 0; MusicaXeringas.Arrancar(); } // a música empeza coas cartelas; a partida espera a que remate a intro da música
+        if (e == Estado.Intro) { introIdx = 0; MusicaXeringas.Arrancar(); LanzarPartida(); return; } // a música empeza coas cartelas; a partida espera a que remate a intro da música
         if (e == Estado.Iniciais) { slot = 0; letras[0] = letras[1] = letras[2] = "A"; letraTecleada = null; pendenteC = false; }
         Pintar();
     }
@@ -183,6 +189,31 @@ public class ArcadeXeringas : MonoBehaviour
         bool start = listo && PulsouStart();
         bool atras = listo && PulsouAtras();
         int dy = listo ? EixoPulsado(true) : 0, dx = listo ? EixoPulsado(false) : 0;
+        if (ControisTactilesXeringas.Activo && listo)
+        {
+            switch (estado)
+            {
+                case Estado.Titulo:
+                    if (ControisTactilesXeringas.TocouRect(rtBtnSairTactil)) atras = true;
+                    else if (ControisTactilesXeringas.TocouForaDe(rtBtnSairTactil)) start = true;
+                    break;
+                case Estado.Records:
+                case Estado.Final:
+                case Estado.GameOver:
+                    if (ControisTactilesXeringas.TocouPantalla()) start = true;
+                    break;
+                case Estado.Intro:
+                    if (ControisTactilesXeringas.TocouRect(rtBtnSaltarTactil)) atras = true;
+                    else if (ControisTactilesXeringas.TocouForaDe(rtBtnSaltarTactil)) start = true;
+                    break;
+                case Estado.Iniciais:
+                    if (ControisTactilesXeringas.TocouRect(rtBtnArribaTactil)) dy = 1;
+                    else if (ControisTactilesXeringas.TocouRect(rtBtnAbaixoTactil)) dy = -1;
+                    else if (ControisTactilesXeringas.TocouRect(rtBtnVolverTactil)) atras = true;
+                    else if (ControisTactilesXeringas.TocouRect(rtBtnSeguinteTactil)) start = true;
+                    break;
+            }
+        }
         if (AlgunhaEntrada()) inactivo = 0f; else inactivo += dt;
 
         switch (estado)
@@ -202,8 +233,8 @@ public class ArcadeXeringas : MonoBehaviour
                 if (start) { SonsXeringas.Tocar(SomXer.ArcadeConfirmar); introIdx++; if (introIdx >= intro.Length) LanzarPartida(); else Pintar(); }
                 break;
             case Estado.Final:
-                // sempre ás iniciais (aínda que non entre no top 10), despois GAME OVER e de novo a 0 €
-                if (start || tEstado > 15f) Cambiar(Estado.Iniciais);
+                // só ás iniciais se gañou e rematou en positivo; se non, directo a GAME OVER
+                if (start || tEstado > 15f) Cambiar(PodePoñerIniciais ? Estado.Iniciais : Estado.GameOver);
                 break;
             case Estado.Iniciais:
                 ActualizarIniciais(start, atras, dx, dy);
@@ -238,7 +269,7 @@ public class ArcadeXeringas : MonoBehaviour
     }
 
     // Para probas (Pipeline)
-    public void ProbaStart() { tEstado = 1f; if (estado == Estado.Iniciais) ActualizarIniciais(true, false, 0, 0); else if (estado == Estado.Intro) { introIdx++; if (introIdx >= intro.Length) LanzarPartida(); else Pintar(); } else if (estado == Estado.Final) Cambiar(Estado.Iniciais); else if (estado == Estado.GameOver) Cambiar(Estado.Titulo); else Cambiar(Estado.Intro); }
+    public void ProbaStart() { tEstado = 1f; if (estado == Estado.Iniciais) ActualizarIniciais(true, false, 0, 0); else if (estado == Estado.Intro) { introIdx++; if (introIdx >= intro.Length) LanzarPartida(); else Pintar(); } else if (estado == Estado.Final) Cambiar(PodePoñerIniciais ? Estado.Iniciais : Estado.GameOver); else if (estado == Estado.GameOver) Cambiar(Estado.Titulo); else Cambiar(Estado.Intro); }
     public void ProbaLetra(char c) { letraTecleada = char.ToUpperInvariant(c).ToString(); }
     // Probas: move a letra da casilla actual (dy = +1 arriba, -1 abaixo) ou confirma / pasa de casilla
     public void ProbaMover(int dy) { tEstado = 1f; if (estado == Estado.Iniciais) ActualizarIniciais(false, false, 0, dy); }
@@ -305,18 +336,19 @@ public class ArcadeXeringas : MonoBehaviour
     private void CalcularPuntos()
     {
         Resultado r = ultimo;
-        int p = Mathf.Max(0, r.dineiro) + r.camellos * bonusCamello + r.chutas * bonusChuta;
-        if (r.ganou) p += bonusVitoria + Mathf.Max(0, Mathf.RoundToInt((tempoReferencia - r.tempo) * puntosPorSegundo));
+        int p = r.dineiro + r.chutas * bonusChuta; // só diñeiro e chutas (sen camellos, vitoria nin tempo)
         puntos = p;
         posNovo = -1;
         int pos = 0;
         while (pos < records.Count && records[pos].puntos >= p) pos++;
-        if (p > 0 && pos < maxRecords) posNovo = pos;
+        if (r.ganou && p > 0 && pos < maxRecords) posNovo = pos;
     }
+
+    private bool PodePoñerIniciais => ultimo.ganou && puntos > 0;
 
     private void GardarIniciais()
     {
-        if (posNovo < 0) return;
+        if (posNovo < 0 || !PodePoñerIniciais) return;
         Record n = new Record { iniciais = string.Concat(letras), puntos = puntos, ganou = ultimo.ganou, motivo = (int)ultimo.motivo, dineiro = ultimo.dineiro, tempo = ultimo.tempo, data = DateTime.Now.ToString("yyyy-MM-dd HH:mm") };
         records.Insert(Mathf.Min(posNovo, records.Count), n);
         while (records.Count > maxRecords) records.RemoveAt(records.Count - 1);
@@ -401,6 +433,7 @@ public class ArcadeXeringas : MonoBehaviour
 
     private static bool AlgunhaEntrada()
     {
+        if (ControisTactilesXeringas.Activo && ControisTactilesXeringas.HaiToqueActivo()) return true;
         Keyboard k = Keyboard.current;
         if (k != null && k.anyKey.isPressed) return true;
         Gamepad g = Gamepad.current;
@@ -431,6 +464,80 @@ public class ArcadeXeringas : MonoBehaviour
         txtCorpo = Texto(cgo.transform, "Corpo", fonteTexto, 44, corTexto, 0.18f, 0.64f);
         txtPe = Texto(cgo.transform, "Pe", fonteTexto, 40, corTexto, 0.04f, 0.16f);
         txtPe.fontStyle = FontStyles.Bold;
+        if (ControisTactilesXeringas.Activo) CrearUITactil(cgo.transform);
+    }
+
+    private void CrearUITactil(Transform canvasRoot)
+    {
+        GameObject saGo = new GameObject("SafeAreaTactil", typeof(RectTransform));
+        saGo.transform.SetParent(canvasRoot, false);
+        safeAreaTactil = saGo.GetComponent<RectTransform>();
+        ControisTactilesXeringas.AplicarSafeArea(safeAreaTactil);
+
+        // Botón SAÍR (esquina superior dereita, pantalla de título)
+        rtBtnSairTactil = ControisTactilesXeringas.CrearBotonUI(
+            safeAreaTactil, "BtnSairTactil", "SAÍR", fonteTexto,
+            new Color(0.55f, 0.14f, 0.14f, 0.88f), Color.white, 34f, out _, out _);
+        rtBtnSairTactil.anchorMin = rtBtnSairTactil.anchorMax = new Vector2(1f, 1f);
+        rtBtnSairTactil.pivot = new Vector2(1f, 1f);
+        rtBtnSairTactil.sizeDelta = new Vector2(190f, 84f);
+        rtBtnSairTactil.anchoredPosition = new Vector2(-28f, -24f);
+
+        // Botón SALTAR (esquina superior dereita, cartelas intro)
+        rtBtnSaltarTactil = ControisTactilesXeringas.CrearBotonUI(
+            safeAreaTactil, "BtnSaltarTactil", "SALTAR", fonteTexto,
+            new Color(0.20f, 0.22f, 0.28f, 0.88f), Color.white, 34f, out _, out _);
+        rtBtnSaltarTactil.anchorMin = rtBtnSaltarTactil.anchorMax = new Vector2(1f, 1f);
+        rtBtnSaltarTactil.pivot = new Vector2(1f, 1f);
+        rtBtnSaltarTactil.sizeDelta = new Vector2(210f, 84f);
+        rtBtnSaltarTactil.anchoredPosition = new Vector2(-28f, -24f);
+
+        // Panel táctil da pantalla de iniciais (▲, ▼, VOLVER, SEGUINTE/OK)
+        panelIniciaisTactil = new GameObject("PanelIniciaisTactil", typeof(RectTransform));
+        panelIniciaisTactil.transform.SetParent(safeAreaTactil, false);
+        RectTransform piRt = panelIniciaisTactil.GetComponent<RectTransform>();
+        piRt.anchorMin = new Vector2(0f, 0f);
+        piRt.anchorMax = new Vector2(1f, 0.30f);
+        piRt.offsetMin = piRt.offsetMax = Vector2.zero;
+
+        Sprite tri = ControisTactilesXeringas.CrearSpriteTriangulo();
+        rtBtnArribaTactil = BotonTrianguloIniciais(piRt, "BtnArriba", tri, 0f, -280f);
+        rtBtnAbaixoTactil = BotonTrianguloIniciais(piRt, "BtnAbaixo", tri, 180f, -110f);
+
+        rtBtnVolverTactil = ControisTactilesXeringas.CrearBotonUI(
+            piRt, "BtnVolver", "VOLVER", fonteTexto,
+            new Color(0.24f, 0.25f, 0.30f, 0.92f), corTexto, 36f, out _, out _);
+        rtBtnVolverTactil.anchorMin = rtBtnVolverTactil.anchorMax = new Vector2(0.5f, 0.5f);
+        rtBtnVolverTactil.sizeDelta = new Vector2(230f, 110f);
+        rtBtnVolverTactil.anchoredPosition = new Vector2(110f, 0f);
+
+        rtBtnSeguinteTactil = ControisTactilesXeringas.CrearBotonUI(
+            piRt, "BtnSeguinte", "SEGUINTE", fonteTexto,
+            new Color(0.28f, 0.78f, 0.36f, 0.92f), new Color(0.04f, 0.04f, 0.04f), 36f, out _, out txtBtnSeguinteTactil);
+        rtBtnSeguinteTactil.anchorMin = rtBtnSeguinteTactil.anchorMax = new Vector2(0.5f, 0.5f);
+        rtBtnSeguinteTactil.sizeDelta = new Vector2(260f, 110f);
+        rtBtnSeguinteTactil.anchoredPosition = new Vector2(385f, 0f);
+    }
+
+    private static RectTransform BotonTrianguloIniciais(RectTransform pai, string nome, Sprite tri, float rotZ, float x)
+    {
+        RectTransform rt = ControisTactilesXeringas.CrearBotonUI(
+            pai, nome, "", null,
+            new Color(0.25f, 0.62f, 1f, 0.90f), Color.white, 36f, out _, out _);
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(140f, 110f);
+        rt.anchoredPosition = new Vector2(x, 0f);
+        GameObject ico = new GameObject("Tri", typeof(RectTransform));
+        ico.transform.SetParent(rt, false);
+        Image im = ico.AddComponent<Image>();
+        im.sprite = tri;
+        im.color = new Color(0.04f, 0.04f, 0.04f);
+        im.raycastTarget = false;
+        RectTransform ir = im.rectTransform;
+        ir.anchorMin = ir.anchorMax = new Vector2(0.5f, 0.5f);
+        ir.sizeDelta = new Vector2(48f, 44f);
+        ir.localRotation = Quaternion.Euler(0f, 0f, rotZ);
+        return rt;
     }
 
     private static void Estirar(RectTransform rt, float y0, float y1)
@@ -480,40 +587,45 @@ public class ArcadeXeringas : MonoBehaviour
 
     private void Pintar()
     {
+        bool tactil = ControisTactilesXeringas.Activo;
+        if (rtBtnSairTactil != null) rtBtnSairTactil.gameObject.SetActive(estado == Estado.Titulo);
+        if (rtBtnSaltarTactil != null) rtBtnSaltarTactil.gameObject.SetActive(estado == Estado.Intro);
+        if (panelIniciaisTactil != null) panelIniciaisTactil.SetActive(estado == Estado.Iniciais);
+        if (txtBtnSeguinteTactil != null) txtBtnSeguinteTactil.text = slot < 2 ? "SEGUINTE" : "OK";
+
         txtPe.alpha = 1f;
         txtCabeceira.text = "";
         switch (estado)
         {
             case Estado.Titulo:
-                txtTitulo.text = titulo; txtTitulo.fontSize = 150;
-                txtCorpo.text = "<size=70%>MODO ARCADE · NON ME XIRINGUES</size>";
-                txtPe.text = pulsaStart + "\n<size=60%>ESC / B: SAÍR DO XOGO</size>";
+                txtTitulo.text = "NON ME XIRINGUES"; txtTitulo.fontSize = 150;
+                txtCorpo.text = "";
+                txtPe.text = tactil ? "TOCA PARA XOGAR" : pulsaStart + "\n<size=60%>ESC / B: SAÍR DO XOGO</size>";
                 break;
             case Estado.Records:
                 txtTitulo.text = "RÉCORDS"; txtTitulo.fontSize = 110;
                 if (fonteTitulo != null) txtTitulo.text = "RECORDS"; // a Cowboy non ten tiles
                 txtCorpo.text = TaboaRecords(-1);
-                txtPe.text = pulsaStart;
+                txtPe.text = tactil ? "TOCA PARA XOGAR" : pulsaStart;
                 break;
             case Estado.Intro:
                 txtTitulo.text = "NON ME XIRINGUES"; txtTitulo.fontSize = 110; // título anónimo da intro (o protagonista non se nomea no xogo)
                 txtCorpo.text = intro.Length > 0 ? intro[Mathf.Clamp(introIdx, 0, intro.Length - 1)] : "";
                 txtCabeceira.text = (introIdx + 1) + " / " + intro.Length;
-                txtPe.text = "<size=75%>A / ENTER: seguinte    START / ESC: saltar</size>";
+                txtPe.text = tactil ? "<size=75%>TOCA PARA SEGUIR</size>" : "<size=75%>A / ENTER: seguinte    START / ESC: saltar</size>";
                 break;
             case Estado.Final:
             {
                 Resultado r = ultimo;
                 txtTitulo.text = MotivoTexto(r); txtTitulo.fontSize = 100;
-                string cierre = r.ganou ? finalVitoria : r.motivo == XogoXeringas.Motivo.Disparo ? finalDisparo : r.motivo == XogoXeringas.Motivo.Desmaio ? finalDesmaio : finalSenCartos;
-                int bt = r.ganou ? Mathf.Max(0, Mathf.RoundToInt((tempoReferencia - r.tempo) * puntosPorSegundo)) : 0;
-                txtCorpo.text = cierre + "\n\n<size=80%><mspace=0.6em>" +
+                string cierre = r.ganou ? finalVitoria : r.motivo == XogoXeringas.Motivo.Disparo ? "" : r.motivo == XogoXeringas.Motivo.Desmaio ? finalDesmaio : finalSenCartos;
+                txtCorpo.text = (string.IsNullOrEmpty(cierre) ? "" : cierre + "\n\n") + "<size=80%><mspace=0.6em>" +
                     string.Format("Diñeiro final  {0,8}\n", ProgressService.FormatMoney(r.dineiro)) +
-                    string.Format("Camellos x{0}    {1,8}\n", r.camellos, r.camellos * bonusCamello) +
                     string.Format("Chutas x{0}      {1,8}\n", r.chutas, r.chutas * bonusChuta) +
-                    (r.ganou ? string.Format("Vitoria        {0,8}\nTempo {1,5:F1}s   {2,8}\n", bonusVitoria, r.tempo, bt) : "") +
                     "</mspace></size><b>PUNTOS " + puntos + "</b>";
-                txtPe.text = posNovo >= 0 ? "NOVO RÉCORD!  PULSA START / ENTER" : "PULSA START / ENTER: O TEU NOME";
+                txtPe.text = puntos < 0 ? (tactil ? "TOCA PARA CONTINUAR" : "PULSA START / ENTER") : tactil
+                    ? (posNovo >= 0 ? "NOVO RÉCORD!  TOCA PARA CONTINUAR" : "TOCA PARA O TEU NOME")
+                    : (posNovo >= 0 ? "NOVO RÉCORD!  PULSA START / ENTER" : "PULSA START / ENTER: O TEU NOME");
                 break;
             }
             case Estado.Iniciais:
@@ -529,13 +641,13 @@ public class ArcadeXeringas : MonoBehaviour
                 }
                 sb.Append("</mspace></size>");
                 txtCorpo.text = sb.ToString();
-                txtPe.text = "<size=70%>ARRIBA / ABAIXO: letra   A / ENTER / DEREITA: seguinte   B / RETROCESO: volver   (ou teclea)</size>";
+                txtPe.text = tactil ? "" : "<size=70%>ARRIBA / ABAIXO: letra   A / ENTER / DEREITA: seguinte   B / RETROCESO: volver   (ou teclea)</size>";
                 break;
             }
             case Estado.GameOver:
                 txtTitulo.text = "GAME OVER"; txtTitulo.fontSize = 130;
                 txtCorpo.text = TaboaRecords(posNovo);
-                txtPe.text = pulsaStart;
+                txtPe.text = tactil ? "TOCA PARA VOLVER" : pulsaStart;
                 break;
         }
     }

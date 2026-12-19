@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -41,8 +41,10 @@ public class XogoXeringas : MonoBehaviour
     [Header("Derrota")]
     [Tooltip("Se o efecto drogado chega a negro total, pérdese por desmaio")]
     public bool derrotaPorDesmaio = true;
-    [Tooltip("Disparos dos camellos que matan")]
+    [Tooltip("Disparos dos camellos que matan (legado)")]
     [Min(1)] public int impactosParaMorrer = 3;
+    [Tooltip("Vida máxima do xogador (os proxectís dos camellos quitan 1.5, 2, 3 ou 5)")]
+    [Min(1f)] public float vidaMaxima = 10f;
     [Tooltip("Segundos sen poder recibir outro disparo")]
     public float invulnerableDisparo = 0.8f;
     [Tooltip("Chegar á meta con diñeiro <= 0 é derrota (fiado)")]
@@ -85,8 +87,11 @@ public class XogoXeringas : MonoBehaviour
     public float TempoXogo { get; private set; }
     public int Picotazos { get; private set; }
     public int Impactos { get; private set; }
+    public float DanoRecibido { get; private set; }
     public int Durmidos { get; private set; }
-    public int VidaRestante => Mathf.Max(0, impactosParaMorrer - Impactos);
+    public float VidaActual => Mathf.Max(0f, vidaMaxima - DanoRecibido);
+    public float Vida01 => vidaMaxima > 0f ? Mathf.Clamp01(VidaActual / vidaMaxima) : 0f;
+    public int VidaRestante => Mathf.CeilToInt(VidaActual);
     public bool Empezado { get; private set; }
     public bool Rematado { get; private set; }
     public bool Gañou { get; private set; }
@@ -110,8 +115,52 @@ public class XogoXeringas : MonoBehaviour
     public CamelloXeringas CamelloActual => camellos != null && indiceCamello < camellos.Length ? camellos[indiceCamello] : null;
     public int IndiceCamello => indiceCamello;
 
-    // Z do brazo no encontro co camello i (a súa distancia de bloqueo por diante del)
-    public float ZEncontro(int i) => camellos[i].PosicionDestino.z - camellos[i].distanciaBloqueo;
+    // Distancia brazo-camello en cada encontro e distancia cámara-brazo
+    public const float DistanciaEncontro = 6f;
+    // Distancia de referencia só para escoller a Z do brazo nos encontros (a cámara real non se move)
+    public const float DistanciaCamaraXogo = 2f;
+
+    // Z do brazo no encontro co camello i: DistanciaEncontro por diante del
+    public float ZEncontro(int i) => camellos[i].PosicionDestino.z - DistanciaEncontro;
+
+    // Z do brazo para un camello en zCamello: a cámara queda xusto pasada a columna anterior (ningunha
+    // columna entre cámara e brazo) e o brazo fóra da marxe da columna seguinte.
+    private float ZBrazoAxustado(float zCamello)
+    {
+        float zb = zCamello - DistanciaEncontro;
+        if (pasillo == null || pasillo.obstaculos == null) return zb;
+        for (int iter = 0; iter < 4; iter++)
+        {
+            bool cambio = false;
+            foreach (PasilloXeringas.Obstaculo o in pasillo.obstaculos)
+            {
+                if (o.medioZ > 1.5f) continue; // murete do fondo
+                float zc = zb - DistanciaCamaraXogo;
+                float desdeCam = o.z + o.medioZ + pasillo.marxeCamara + 0.05f;
+                float ataBrazo = o.z - o.medioZ - pasillo.marxeBrazo - 0.05f;
+                // columna entre cámara e brazo, ou cámara/brazo dentro da súa marxe: avanzar
+                if (zc < desdeCam && zb > ataBrazo) { zb = desdeCam + DistanciaCamaraXogo; cambio = true; }
+            }
+            if (!cambio) break;
+        }
+        return zb;
+    }
+
+    // Afasta cada camello para que quede a DistanciaEncontro do brazo axustado
+    private void ColocarCamellos()
+    {
+        if (camellos == null) return;
+        for (int i = 0; i < camellos.Length; i++)
+        {
+            CamelloXeringas c = camellos[i];
+            if (c == null) continue;
+            Vector3 p = c.transform.position;
+            float zb = ZBrazoAxustado(p.z);
+            float zNovo = zb + DistanciaEncontro;
+            if (pasillo != null) zNovo = Mathf.Min(zNovo, pasillo.zEscalon - 0.5f);
+            c.transform.position = new Vector3(p.x, p.y, zNovo);
+        }
+    }
 
     private void Awake()
     {
@@ -133,12 +182,15 @@ public class XogoXeringas : MonoBehaviour
 
     private void Start()
     {
+        // A cámara mantén a distancia e altura da escena; só se colocan os camellos.
+        ColocarCamellos();
         // só o primeiro camello á vista
         if (camellos != null)
             for (int i = 0; i < camellos.Length; i++)
                 if (camellos[i] != null)
                 {
                     if (coresChandal != null && coresChandal.Length > 0) camellos[i].PorCorChandal(coresChandal[i % coresChandal.Length]);
+                    camellos[i].Configurar(i); // vida segundo a orde
                     camellos[i].gameObject.SetActive(i == 0 && !primeiroChegaEnPatinete);
                 }
         // modo historia: diñeiro inicial configurable (nin en arcade nin en repetición)
@@ -191,6 +243,7 @@ public class XogoXeringas : MonoBehaviour
     // A (mando) ou Backspace / Espazo (teclado), como nos outros minixogos
     public static bool PulsouAccion()
     {
+        if (ControisTactilesXeringas.Activo && ControisTactilesXeringas.TocouPantalla()) return true;
         Keyboard k = Keyboard.current;
         if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.backspaceKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) return true;
         foreach (Gamepad g in Gamepad.all)
@@ -242,15 +295,16 @@ public class XogoXeringas : MonoBehaviour
         if (efecto != null) efecto.Picotazo(conPunoActivo || chuteConResplandor);
     }
 
-    // Chamado por un camello cando o disparo acerta
-    public void RecibirDisparo(CamelloXeringas quen)
+    // Chamado por un camello ou proxectil cando acerta ao xogador
+    public void RecibirDisparo(CamelloXeringas quen, float dano = 1f)
     {
         if (!Xogando || TempoXogo - ultimoDisparo < invulnerableDisparo) return;
         ultimoDisparo = TempoXogo;
         Impactos++;
+        DanoRecibido += Mathf.Max(0.1f, dano);
         if (brazo != null) brazo.RecibirDisparo();
         if (hud != null) hud.Dano();
-        if (Impactos >= impactosParaMorrer) Perder(Motivo.Disparo);
+        if (DanoRecibido >= vidaMaxima - 0.001f) Perder(Motivo.Disparo);
     }
 
     public void CamelloDurmido(CamelloXeringas c)
@@ -339,16 +393,16 @@ public class XogoXeringas : MonoBehaviour
     // --- Foto do estado (repeticións) ---
     public void FotoEscribir(BufXer w)
     {
-        w.WF(TempoXogo); w.WI(Picotazos); w.WI(Impactos); w.WI(Durmidos); w.WI(indiceCamello); w.WF(ultimoDisparo); w.WI(ProgressService.MoneyCents);
+        w.WF(TempoXogo); w.WI(Picotazos); w.WI(Impactos); w.WF(DanoRecibido); w.WI(Durmidos); w.WI(indiceCamello); w.WF(ultimoDisparo); w.WI(ProgressService.MoneyCents);
     }
 
     // devolve a diferenza de diñeiro (céntimos) antes de corrixir
     public int FotoLer(BufXer r, bool aplicar)
     {
-        float tx = r.RF(); int pi = r.RI(), im = r.RI(), du = r.RI(), ic = r.RI(); float ud = r.RF(); int m = r.RI();
+        float tx = r.RF(); int pi = r.RI(), im = r.RI(); float dr = r.RF(); int du = r.RI(), ic = r.RI(); float ud = r.RF(); int m = r.RI();
         int dif = m - ProgressService.MoneyCents;
         if (!aplicar) return dif;
-        TempoXogo = tx; Picotazos = pi; Impactos = im; Durmidos = du; ultimoDisparo = ud;
+        TempoXogo = tx; Picotazos = pi; Impactos = im; DanoRecibido = dr; Durmidos = du; ultimoDisparo = ud;
         if (dif != 0) ProgressService.AddMoneyCents(dif);
         return dif;
     }
